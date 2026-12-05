@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to publish (e.g. v3.0.1)"
+        description: "Release tag to publish (e.g. v3.1.0)"
         required: false
-        default: "v3.0.1"
+        default: "v3.1.0"
       publish_release:
         description: "Publish GitHub Release with signed APK & AAB"
         type: boolean
@@ -160,7 +160,7 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${{ inputs.publish_release }}" == "true" ]]; then
             TAG="${{ inputs.release_tag }}"
-            echo "tag=${TAG:-v3.0.1}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG:-v3.1.0}" >> "$GITHUB_OUTPUT"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_release=false" >> "$GITHUB_OUTPUT"

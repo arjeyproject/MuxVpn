@@ -80,15 +80,22 @@ object NetworkToolsEngine {
         withContext(Dispatchers.IO) {
             val samples = mutableListOf<Int>()
             var failures = 0
-            // Measure 2 real TCP RTT probes on port 443 to measure actual edge latency & jitter
-            repeat(2) {
+            // 5 real TCP RTT probes on port 443: honest average, RFC 3550-style
+            // jitter (mean |Δ| of successive samples), min/max and packet loss.
+            repeat(5) {
                 val rtt = tcpConnectRtt(candidate.ip, 443, timeoutMs)
                 if (rtt >= 0) samples.add(rtt) else failures++
             }
             val tcpOk = samples.isNotEmpty()
             val avgRtt = if (tcpOk) samples.average().toInt() else 0
-            val jitter = if (samples.size >= 2) kotlin.math.abs(samples[0] - samples[1]) else 0
-            val lossPct = (failures / 2.0) * 100.0
+            val minRtt = if (tcpOk) samples.min() else 0
+            val maxRtt = if (tcpOk) samples.max() else 0
+            val jitter = if (samples.size >= 2) {
+                var sum = 0.0
+                for (i in 1 until samples.size) sum += kotlin.math.abs(samples[i] - samples[i - 1])
+                (sum / (samples.size - 1)).toInt()
+            } else 0
+            val lossPct = (failures / 5.0) * 100.0
             val tlsOk = if (tcpOk && candidate.protocol == "MASQUE") testTlsHandshake(candidate.ip, "engage.cloudflareclient.com", 443, timeoutMs) else false
 
             // Honest invariant: TCP/TLS reachability alone is NOT a verified WireGuard/WARP tunnel handshake
@@ -121,6 +128,8 @@ object NetworkToolsEngine {
                 profile = candidate.profile,
                 protocol = candidate.protocol,
                 latencyMs = avgRtt,
+                minRttMs = minRtt,
+                maxRttMs = maxRtt,
                 jitterMs = jitter,
                 packetLossPct = lossPct,
                 tlsOk = tlsOk,

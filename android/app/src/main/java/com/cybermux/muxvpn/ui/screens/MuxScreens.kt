@@ -35,6 +35,7 @@ import com.cybermux.muxvpn.network.NetworkToolsEngine
 import com.cybermux.muxvpn.ui.theme.MuxColors
 import com.cybermux.muxvpn.ui.theme.tr
 import com.cybermux.muxvpn.vpn.MuxConnectionState
+import com.cybermux.muxvpn.vpn.TorCore
 import com.cybermux.muxvpn.vpn.VpnTunnelSnapshot
 import kotlinx.coroutines.launch
 
@@ -63,6 +64,7 @@ fun HomeDashboardScreen(
     warpStatus: String?,
     torMode: TorChainMode,
     staticProxySet: Boolean,
+    torState: TorCore.TorCoreState,
     onToggleConnect: () -> Unit,
     onSmartConnect: () -> Unit,
     onConnectWarp: () -> Unit,
@@ -77,7 +79,6 @@ fun HomeDashboardScreen(
         snapshot.state == MuxConnectionState.DISCONNECTING
     val hasProfiles = activeServer != null
     val context = LocalContext.current
-    var showTorGuide by remember { mutableStateOf(false) }
     var showPsiphonGuide by remember { mutableStateOf(false) }
 
     Column(
@@ -87,23 +88,50 @@ fun HomeDashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // ---- Primary Connect Card ----
+        // ---- Aether Core (MuxVpn): the standalone hero panel, first on the screen ----
+        // Connect button + every free route live inside one core card.
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+            border = BorderStroke(1.dp, MuxColors.ElectricBlue.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = tr(isFa, "One tap · Safe connection", "یک لمس · اتصال امن"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "MuxVpn · Aether Core",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
+                        Text(
+                            tr(
+                                isFa,
+                                "All free routes: WARP · WireGuard · Tor core · Psiphon",
+                                "همه‌ی مسیرهای رایگان: WARP · وایرگارد · هسته تور · سایفون"
+                            ),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(shape = RoundedCornerShape(8.dp), color = MuxColors.EmeraldOk.copy(alpha = 0.16f)) {
+                        Text(
+                            tr(isFa, "100% FREE", "کاملاً رایگان"),
+                            color = MuxColors.EmeraldOk,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
 
                 val btnColor = when {
                     isConnected -> MuxColors.EmeraldOk
@@ -175,47 +203,6 @@ fun HomeDashboardScreen(
                         )
                     }
                 }
-            }
-        }
-
-        // ---- Aether Core: every free route directly on the first screen ----
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MuxColors.ElectricBlue.copy(alpha = 0.35f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Aether Core", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Text(
-                            tr(
-                                isFa,
-                                "All free routes: WARP · WireGuard · Tor chain · Psiphon",
-                                "همه‌ی مسیرهای رایگان: WARP · وایرگارد · زنجیره تور · سایفون"
-                            ),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Surface(shape = RoundedCornerShape(8.dp), color = MuxColors.EmeraldOk.copy(alpha = 0.16f)) {
-                        Text(
-                            tr(isFa, "100% FREE", "کاملاً رایگان"),
-                            color = MuxColors.EmeraldOk,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AetherRouteCard(
@@ -239,13 +226,13 @@ fun HomeDashboardScreen(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AetherRouteCard(
-                        title = "Tor Chain",
-                        subtitle = tr(isFa, "Onion proxy chain (Orbot)", "زنجیره پروکسی پیازی (Orbot)"),
+                        title = "Tor",
+                        subtitle = tr(isFa, "Built-in core · no app install", "هسته داخلی · بدون نصب اپ"),
                         icon = Icons.Default.Public,
                         tint = MuxColors.TorViolet,
-                        busy = false,
+                        busy = torState is TorCore.TorCoreState.Bootstrapping,
                         modifier = Modifier.weight(1f),
-                        onClick = { showTorGuide = true }
+                        onClick = onConnectTor
                     )
                     AetherRouteCard(
                         title = "Psiphon",
@@ -256,6 +243,35 @@ fun HomeDashboardScreen(
                         modifier = Modifier.weight(1f),
                         onClick = { showPsiphonGuide = true }
                     )
+                }
+
+                // Built-in Tor core bootstrap progress
+                when (val ts = torState) {
+                    is TorCore.TorCoreState.Bootstrapping -> {
+                        Column(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                tr(isFa, "Connecting to the Tor network… ${ts.progress}%", "در حال اتصال به شبکه‌ی تور… ${ts.progress}٪"),
+                                fontSize = 11.sp,
+                                color = MuxColors.TorViolet
+                            )
+                            LinearProgressIndicator(
+                                progress = { ts.progress / 100f },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MuxColors.TorViolet
+                            )
+                        }
+                    }
+                    is TorCore.TorCoreState.Failed -> Text(
+                        text = tr(isFa, "Tor core failed: ${ts.reason}", "هسته تور ناموفق: ${ts.reason}"),
+                        fontSize = 11.sp,
+                        color = MuxColors.CrimsonErr
+                    )
+                    TorCore.TorCoreState.Ready -> Text(
+                        text = tr(isFa, "Tor core ready — onion circuits established.", "هسته تور آماده است — مدارهای پیازی برقرار شد."),
+                        fontSize = 11.sp,
+                        color = MuxColors.EmeraldOk
+                    )
+                    else -> {}
                 }
 
                 // Tor proxy chain topology — applied when connecting with Tor
@@ -297,44 +313,6 @@ fun HomeDashboardScreen(
                     )
                 }
             }
-        }
-
-        // ---- Tor guide dialog ----
-        if (showTorGuide) {
-            AlertDialog(
-                onDismissRequest = { showTorGuide = false },
-                title = { Text(tr(isFa, "Free Tor connection", "اتصال رایگان تور"), fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tr(isFa, "1. Install and open the free Orbot app.", "۱. اپ رایگان Orbot را نصب و اجرا کنید."), fontSize = 12.sp)
-                        Text(tr(isFa, "2. Tap Start inside Orbot until it connects.", "۲. داخل Orbot دکمه‌ی شروع را بزنید تا وصل شود."), fontSize = 12.sp)
-                        Text(tr(isFa, "3. Return here and tap Connect — traffic chains App → Orbot → Tor exit.", "۳. برگردید و اتصال را بزنید — ترافیک زنجیره‌ای از اپ ← Orbot ← خروجی تور می‌رود."), fontSize = 12.sp)
-                        Text(
-                            tr(isFa, "Tor exit IP rotates automatically — different exit country on each reconnect.", "آی‌پی خروجی تور خودکار عوض می‌شود — با هر اتصال مجدد، کشور خروجی متفاوت است."),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = { showTorGuide = false; onConnectTor() },
-                        colors = ButtonDefaults.buttonColors(containerColor = MuxColors.TorViolet)
-                    ) {
-                        Text(tr(isFa, "Connect with Tor", "اتصال با تور"), color = Color.White)
-                    }
-                },
-                dismissButton = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.torproject.android")))
-                            }
-                        }) { Text(tr(isFa, "Install Orbot", "نصب Orbot"), fontSize = 12.sp) }
-                        TextButton(onClick = { showTorGuide = false }) { Text(tr(isFa, "Later", "بعداً")) }
-                    }
-                }
-            )
         }
 
         // ---- Psiphon guide dialog ----
@@ -889,7 +867,11 @@ fun ScannerScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("${ep.ip}:${ep.port}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text(
-                                text = "${ep.protocol} · ${ep.latencyMs}ms (jitter ${ep.jitterMs}ms) · ${ep.status}",
+                                text = "${ep.protocol} · " + tr(
+                                    isFa,
+                                    "ping ${ep.latencyMs}ms (min ${ep.minRttMs} · max ${ep.maxRttMs}) · jitter ${ep.jitterMs}ms · loss ${ep.packetLossPct.toInt()}% · ${ep.status}",
+                                    "پینگ ${ep.latencyMs}ms (کمینه ${ep.minRttMs} · بیشینه ${ep.maxRttMs}) · جیتر ${ep.jitterMs}ms · افت ${ep.packetLossPct.toInt()}٪ · ${ep.status}"
+                                ),
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -959,8 +941,8 @@ fun ToolsScreen(
                         Text(
                             text = tr(
                                 isFa,
-                                "Tor runs through the free Orbot app (127.0.0.1:9050). Install Orbot, start it, then pick a mode below and connect with the Tor profile.",
-                                "تور از طریق اپ رایگان Orbot اجرا می‌شود (127.0.0.1:9050). Orbot را نصب و اجرا کنید، سپس یکی از حالت‌های زیر را انتخاب و با پروفایل تور وصل شوید."
+                                "Tor runs through the core bundled inside the app (127.0.0.1:9050) — no external app needed. Tap Tor on the Home screen and it connects with live bootstrap progress.",
+                                "تور از طریق هسته‌ی داخلی خود اپ اجرا می‌شود (127.0.0.1:9050) — به هیچ اپ خارجی نیاز نیست. از صفحه اول روی Tor بزنید تا با پیشرفت درصدی وصل شود."
                             ),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1254,7 +1236,7 @@ fun ProfileScreen(
         // About CyberMux & AGPL-3.0 Attribution
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("About MuxVPN · v3.0.1", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("About MuxVPN · v3.1.0", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text("Brand: CyberMux · License: GNU AGPL-3.0-or-later", fontSize = 12.sp, color = MuxColors.SignalOrange)
                 Text(
                     "Derived from QW-AI-Code/Aether (Copyright © 2026 Aether Mobile contributors). Includes Xray-core (MPL-2.0) and hev-socks5-tunnel (Apache-2.0/MIT).",

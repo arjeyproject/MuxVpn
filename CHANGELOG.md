@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.1.0] - 2026-12-05
+
+### Added
+- **Built-in Tor core** — a REAL tor binary (tor-android 0.4.9.18.1, BSD-3-Clause) is bundled in the APK and executed from `nativeLibraryDir`; tapping Tor starts the core and shows live bootstrap progress (0–100%), then connects. No Orbot install, no runtime downloads. Control port 9051 with SIGNAL NEWNYM for a fresh exit circuit on each connect; core stops when the VPN stops.
+- **MuxVpn · Aether Core hero panel** — the connect button, status and all four free routes (WARP, WireGuard, Tor, Psiphon) now live inside one standalone core card, first and centered on the Home screen.
+- **Real-latency scanner** — each endpoint is now probed with 5 real TCP RTT samples; the UI shows average ping, min, max, RFC 3550-style jitter and packet-loss percentage per endpoint.
+
+### Removed
+- The "Install Orbot" Tor guide dialog — Tor no longer needs any external app.
+
 ## [3.0.1] - 2026-12-05
 
 ### Added

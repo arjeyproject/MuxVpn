@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.activity.ComponentActivity
@@ -35,6 +36,7 @@ import com.cybermux.muxvpn.ui.theme.tr
 import com.cybermux.muxvpn.ui.welcome.CyberMuxWelcomeScreen
 import com.cybermux.muxvpn.vpn.MuxConnectionState
 import com.cybermux.muxvpn.vpn.MuxVpnService
+import com.cybermux.muxvpn.vpn.TorCore
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -93,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
             val vpnSnapshot by MuxVpnService.snapshot.collectAsState()
             val activeServer = servers.find { it.id == activeServerId } ?: servers.firstOrNull()
+            val torState by TorCore.state.collectAsState()
 
             LaunchedEffect(Unit) {
                 proxyIp = NetworkToolsEngine.fetchLiveProxyIpReport()
@@ -134,7 +137,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Aether Core panel: one-tap Tor (Orbot 9050) / Psiphon (1080) local chains.
+            // Aether Core panel: one-tap Tor (built-in core, 9050) / Psiphon (1080) local chains.
             val connectLocalChain: (VpnProtocol, String) -> Unit = { proto, name ->
                 val existing = servers.firstOrNull { it.protocol == proto }
                 val profile = existing ?: ServerProfile(
@@ -152,7 +155,26 @@ class MainActivity : ComponentActivity() {
                 val chain = if (proto == VpnProtocol.TOR &&
                     torMode == TorChainMode.MODE_B_TOR_STATIC_EGRESS
                 ) staticProxy else null
-                requestAndStartVpn(profile, customDns, mtu, chain, routeIpv6)
+                if (proto == VpnProtocol.TOR) {
+                    // Start the bundled tor binary first; connect the VPN only once its
+                    // SOCKS port is actually serving (bootstrap complete or already ready).
+                    lifecycleScope.launch {
+                        TorCore.start(applicationContext)
+                        val ok = waitForTorCoreReady()
+                        runCatching { TorCore.newCircuit() } // fresh exit circuit
+                        if (ok) {
+                            requestAndStartVpn(profile, customDns, mtu, chain, routeIpv6)
+                        } else {
+                            Toast.makeText(
+                                this@MainActivity,
+                                tr(isPersian, "Tor core failed — see Home for details.", "هسته تور ناموفق بود — جزئیات در صفحه اول."),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                } else {
+                    requestAndStartVpn(profile, customDns, mtu, chain, routeIpv6)
+                }
             }
 
             MuxVpnTheme(darkTheme = darkTheme, isPersianRtl = isPersian) {
@@ -208,6 +230,7 @@ class MainActivity : ComponentActivity() {
                                     warpStatus = warpStatus,
                                     torMode = torMode,
                                     staticProxySet = staticProxy != null,
+                                    torState = torState,
                                     onToggleConnect = {
                                         if (vpnSnapshot.state == MuxConnectionState.CONNECTED ||
                                             vpnSnapshot.state == MuxConnectionState.CONNECTING
@@ -236,7 +259,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onConnectWarp = connectWarp,
-                                    onConnectTor = { connectLocalChain(VpnProtocol.TOR, "Tor Chain (Orbot · 9050)") },
+                                    onConnectTor = { connectLocalChain(VpnProtocol.TOR, "Tor (Bundled Core · 9050)") },
                                     onConnectPsiphon = { connectLocalChain(VpnProtocol.PSIPHON, "Psiphon Chain (SOCKS · 1080)") },
                                     onSelectTorMode = { torMode = it },
                                     onNavigateTab = { selectedTab = it }
@@ -377,7 +400,7 @@ class MainActivity : ComponentActivity() {
         VpnProtocol.VLESS -> p.uuidOrPassword.length >= 16 && p.host.isNotBlank()
         VpnProtocol.VMESS, VpnProtocol.TROJAN, VpnProtocol.SHADOWSOCKS -> p.uuidOrPassword.isNotBlank() && p.host.isNotBlank()
         VpnProtocol.SOCKS5 -> p.host.isNotBlank()
-        VpnProtocol.TOR -> true // requires Orbot running on 127.0.0.1:9050
+        VpnProtocol.TOR -> true // bundled tor core serves 127.0.0.1:9050
         VpnProtocol.PSIPHON -> true // requires Psiphon app in proxy mode on 127.0.0.1:1080
     }
 
@@ -433,6 +456,24 @@ class MainActivity : ComponentActivity() {
             action = if (emergency) MuxVpnService.ACTION_EMERGENCY_STOP else MuxVpnService.ACTION_STOP
         }
         startService(intent)
+        // The bundled tor core is only needed while the tunnel runs.
+        TorCore.stop()
+    }
+
+    /** Suspend until the bundled Tor core reports Ready (or fails/times out). */
+    private suspend fun waitForTorCoreReady(): Boolean {
+        var waitedMs = 0
+        while (waitedMs < 150_000) {
+            when (val st = TorCore.state.value) {
+                is TorCore.TorCoreState.Ready -> return true
+                is TorCore.TorCoreState.Failed -> return false
+                else -> {
+                    kotlinx.coroutines.delay(500)
+                    waitedMs += 500
+                }
+            }
+        }
+        return TorCore.state.value is TorCore.TorCoreState.Ready
     }
 
     private fun loadSavedServers(prefs: SharedPreferences): List<ServerProfile> {

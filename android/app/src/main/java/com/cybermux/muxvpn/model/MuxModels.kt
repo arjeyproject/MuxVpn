@@ -14,7 +14,7 @@ enum class VpnProtocol(val displayName: String, val engineName: String) {
     TROJAN("Trojan", "Xray-core Trojan"),
     SHADOWSOCKS("Shadowsocks", "Xray-core AEAD"),
     SOCKS5("SOCKS5", "hev-socks5-tunnel"),
-    TOR("Tor (Orbot)", "Tor Proxy Chain"),
+    TOR("Tor", "Built-in Tor Core"),
     PSIPHON("Psiphon", "Local SOCKS Chain (Psiphon app)")
 }
 
@@ -69,6 +69,8 @@ data class ScannedEndpointItem(
     val profile: String,
     val protocol: String,
     val latencyMs: Int,
+    val minRttMs: Int,
+    val maxRttMs: Int,
     val jitterMs: Int,
     val packetLossPct: Double,
     val tlsOk: Boolean,
@@ -600,7 +602,7 @@ object MuxConfigParser {
 
             VpnProtocol.SOCKS5, VpnProtocol.TOR, VpnProtocol.PSIPHON -> {
                 outbound.put("protocol", "socks")
-                // Local app chains: Tor via Orbot (127.0.0.1:9050) and Psiphon via the
+                // Local app chains: built-in tor binary (127.0.0.1:9050) and Psiphon via the
                 // free Psiphon client's local SOCKS listener (127.0.0.1:1080).
                 val localHost = when (profile.protocol) {
                     VpnProtocol.TOR, VpnProtocol.PSIPHON -> "127.0.0.1"

@@ -13,8 +13,8 @@ android {
         applicationId = "com.cybermux.muxvpn"
         minSdk = 29
         targetSdk = 35
-        versionCode = 30010
-        versionName = "3.0.1"
+        versionCode = 30100
+        versionName = "3.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -94,6 +94,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Bundled Tor core (real tor binary, BSD-3-Clause): provides libtor.so executed
+    // from nativeLibraryDir by TorCore — no runtime downloads, no external Orbot app.
+    implementation("info.guardianproject:tor-android:0.4.9.18.1")
 
     testImplementation("junit:junit:4.13.2")
     // Real org.json implementation on the test classpath (android.jar stubs throw).

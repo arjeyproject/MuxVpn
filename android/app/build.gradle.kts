@@ -96,7 +96,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // Bundled Tor core (real tor binary, BSD-3-Clause): provides libtor.so executed
     // from nativeLibraryDir by TorCore — no runtime downloads, no external Orbot app.
-    implementation("info.guardianproject:tor-android:0.4.9.18.1")
+    implementation("info.guardianproject:tor-android:0.4.8.19")
 
     testImplementation("junit:junit:4.13.2")
     // Real org.json implementation on the test classpath (android.jar stubs throw).

@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.cybermux.muxvpn"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 35
         versionCode = 20100
         versionName = "2.1.0-PROMAX"

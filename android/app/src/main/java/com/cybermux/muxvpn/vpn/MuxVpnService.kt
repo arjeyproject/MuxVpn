@@ -66,9 +66,10 @@ class MuxVpnService : VpnService() {
                 val mtu = intent.getIntExtra(EXTRA_MTU, 1280).coerceIn(1280, 1500)
                 val dnsServer = intent.getStringExtra(EXTRA_DNS) ?: "1.1.1.1"
                 val socksPort = intent.getIntExtra(EXTRA_SOCKS_PORT, 10808)
+                val routeIpv6 = intent.getBooleanExtra(EXTRA_ROUTE_IPV6, true)
                 startForeground(NOTIFICATION_ID, buildNotification("Connecting to $serverName..."))
                 serviceScope.launch {
-                    establishTunnel(serverName, protocol, xrayConfig, mtu, dnsServer, socksPort)
+                    establishTunnel(serverName, protocol, xrayConfig, mtu, dnsServer, socksPort, routeIpv6)
                 }
             }
             ACTION_STOP, ACTION_EMERGENCY_STOP -> {
@@ -89,7 +90,8 @@ class MuxVpnService : VpnService() {
         xrayConfigJson: String,
         mtu: Int,
         dnsServer: String,
-        socksPort: Int
+        socksPort: Int,
+        routeIpv6: Boolean
     ) {
         tearDownTunnel(keepKillSwitch = false)
         _snapshot.value = VpnTunnelSnapshot(
@@ -144,14 +146,20 @@ class MuxVpnService : VpnService() {
                 throw IllegalStateException("Native engine libxray.so not found in APK. Build via GitHub Actions release workflow.")
             }
 
-            // 3. Build Android TUN interface (exclude self package to prevent routing loop)
+            // 3. Build Android TUN interface (exclude self package to prevent routing loop).
+            // IPv6 is routed into the tunnel too (anti-leak): without it, IPv6-capable
+            // networks would send traffic outside the VPN (a real IP leak).
             val builder = Builder()
                 .setSession("MuxVPN · $serverName")
                 .setMtu(mtu)
                 .addAddress("10.10.0.2", 32)
                 .addRoute("0.0.0.0", 0)
-                .addDnsServer(dnsServer)
+                .addDnsServer(sanitizeDnsServer(dnsServer))
                 .setBlocking(false)
+            if (routeIpv6) {
+                builder.addAddress("fdfe:dcba:9876:1::2", 126)
+                builder.addRoute("::", 0)
+            }
 
             runCatching { builder.addDisallowedApplication(packageName) }
 
@@ -161,11 +169,13 @@ class MuxVpnService : VpnService() {
 
             // 4. Write hev-socks5-tunnel YAML config & start native JNI tunnel bridge
             val tproxyConf = File(filesDir, "tproxy.yml")
+            val hevIpv6 = if (routeIpv6) "fdfe:dcba:9876:1::2" else "''"
             tproxyConf.writeText(
                 """
                 tunnel:
                   mtu: $mtu
                   ipv4: 10.10.0.2
+                  ipv6: $hevIpv6
                 socks5:
                   port: $socksPort
                   address: 127.0.0.1
@@ -264,6 +274,17 @@ class MuxVpnService : VpnService() {
         }
     }
 
+    /**
+     * VpnService.addDnsServer only accepts IP literals; an invalid custom DNS
+     * would crash establish() and break every connection. Fall back safely.
+     */
+    private fun sanitizeDnsServer(dns: String): String {
+        val d = dns.trim()
+        val ipv4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+        val ipv6 = d.contains(":")
+        return if (ipv4.matches(d) || ipv6) d else "1.1.1.1"
+    }
+
     // Reflection bridge into hev-socks5-tunnel.aar (hev.htproxy.TProxyService)
     private fun startHevSocks5Tunnel(configPath: String, fd: Int): Boolean {
         return try {
@@ -359,5 +380,6 @@ class MuxVpnService : VpnService() {
         const val EXTRA_MTU = "extra_mtu"
         const val EXTRA_DNS = "extra_dns"
         const val EXTRA_SOCKS_PORT = "extra_socks_port"
+        const val EXTRA_ROUTE_IPV6 = "extra_route_ipv6"
     }
 }

@@ -9,13 +9,21 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to publish (e.g. v2.2.0)"
+        description: "Release tag to publish (e.g. v3.0.0)"
         required: false
-        default: "v2.2.0"
+        default: "v3.0.0"
       publish_release:
         description: "Publish GitHub Release with signed APK & AAB"
         type: boolean
         default: true
+
+# Never run two release builds at the same time (prevents duplicate releases).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   web-and-engine-tests:
@@ -115,12 +123,26 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-bundle
-          cp android/app/build/outputs/apk/release/*.apk release-bundle/
-          cp android/app/build/outputs/bundle/release/*.aab release-bundle/
-          cp android/app/build/outputs/apk/debug/*.apk release-bundle/ || true
+
+          # Version-stamped asset names so users can always tell builds apart.
+          VERSION_TAG="${GITHUB_REF#refs/tags/}"
+          if [[ "${GITHUB_REF}" != refs/tags/v* ]]; then
+            VERSION_TAG="${{ inputs.release_tag || 'manual-build' }}"
+          fi
+          echo "Asset version tag: ${VERSION_TAG}"
+
+          if ls android/app/build/outputs/apk/release/*.apk >/dev/null 2>&1; then
+            cp android/app/build/outputs/apk/release/*.apk "release-bundle/MuxVPN-${VERSION_TAG}-release.apk"
+          fi
+          if ls android/app/build/outputs/bundle/release/*.aab >/dev/null 2>&1; then
+            cp android/app/build/outputs/bundle/release/*.aab "release-bundle/MuxVPN-${VERSION_TAG}-release.aab"
+          fi
+          if ls android/app/build/outputs/apk/debug/*.apk >/dev/null 2>&1; then
+            cp android/app/build/outputs/apk/debug/*.apk "release-bundle/MuxVPN-${VERSION_TAG}-debug.apk"
+          fi
           cd release-bundle
           ls -lh
-          sha256sum *.apk *.aab > SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload Build Artifacts (APK & AAB)
@@ -138,7 +160,7 @@ jobs:
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${{ inputs.publish_release }}" == "true" ]]; then
             TAG="${{ inputs.release_tag }}"
-            echo "tag=${TAG:-v2.2.0}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG:-v3.0.0}" >> "$GITHUB_OUTPUT"
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_release=false" >> "$GITHUB_OUTPUT"
@@ -154,3 +176,4 @@ jobs:
             release-bundle/*
           generate_release_notes: true
           make_latest: true
+          fail_on_unmatched_files: true

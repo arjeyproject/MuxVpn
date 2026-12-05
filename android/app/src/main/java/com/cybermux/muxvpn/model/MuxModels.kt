@@ -1,29 +1,25 @@
 package com.cybermux.muxvpn.model
 
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 import java.net.URLDecoder
+import java.util.Base64
 
 enum class VpnProtocol(val displayName: String, val engineName: String) {
     WIREGUARD("WireGuard", "Xray WireGuard"),
     WARP("Cloudflare WARP", "Xray WARP UDP"),
-    WARP_MASQUE("WARP MASQUE", "QUIC / HTTP3"),
     VLESS("VLESS", "Xray-core REALITY/TLS"),
     VMESS("VMess", "Xray-core VMess"),
     TROJAN("Trojan", "Xray-core Trojan"),
     SHADOWSOCKS("Shadowsocks", "Xray-core AEAD"),
     SOCKS5("SOCKS5", "hev-socks5-tunnel"),
-    TOR("Tor", "Tor Proxy Chain"),
-    PSIPHON("Psiphon", "Psiphon Transport")
+    TOR("Tor (Orbot)", "Tor Proxy Chain")
 }
 
 enum class TorChainMode(val title: String, val summary: String) {
     MODE_A_STANDARD_TOR("Mode A · Standard Tor", "App → Tor (127.0.0.1:9050) → Tor Exit → Destination"),
-    MODE_B_TOR_STATIC_EGRESS("Mode B · Tor + Static Egress", "App → Tor → Authorized Upstream Proxy → Destination"),
-    MODE_C_DEDICATED_STATIC("Mode C · Dedicated Static Proxy", "App → Authorized Static Proxy → Destination"),
-    MODE_D_CUSTOM_CHAIN("Mode D · Custom Chain", "App → Local Proxy → Tor → Upstream Proxy → Destination")
+    MODE_B_TOR_STATIC_EGRESS("Mode B · Tor + Static Egress", "App → Tor → Authorized Upstream Proxy → Destination")
 }
 
 data class ServerProfile(
@@ -47,6 +43,8 @@ data class ServerProfile(
     val method: String = "aes-256-gcm",
     val wgPrivateKey: String = "",
     val wgAddress: String = "172.16.0.2/32",
+    val wgAddressV6: String = "",
+    val wgPresharedKey: String = "",
     val username: String = ""
 )
 
@@ -117,10 +115,61 @@ object MuxConfigParser {
         }
     }
 
+    /**
+     * Parses a full subscription body: either raw text with one config per
+     * line (blank lines and comments ignored) or a Base64-encoded
+     * subscription blob. Returns every successfully parsed profile plus a
+     * combined summary of the failures.
+     */
+    fun parseMany(input: String): Pair<List<ServerProfile>, String> {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return emptyList<ServerProfile>() to "Configuration text is empty."
+
+        val lines: List<String> = if (trimmed.contains("[Interface]")) {
+            listOf(trimmed)
+        } else {
+            val candidates = trimmed.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+            // If the whole body is one Base64 blob (typical subscription format), decode it.
+            val looksLikeUriList = candidates.any {
+                URI_SCHEMES.any { scheme -> it.startsWith(scheme, ignoreCase = true) } || it.contains("[Interface]")
+            }
+            val raw = if (!looksLikeUriList && candidates.size == 1) {
+                runCatching {
+                    String(b64Decode(candidates[0]), Charsets.UTF_8)
+                }.getOrElse { candidates.joinToString("\n") }
+            } else candidates.joinToString("\n")
+            raw.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+        }
+
+        val profiles = mutableListOf<ServerProfile>()
+        val errors = mutableListOf<String>()
+        for (line in lines) {
+            val res = parse(line)
+            if (res.valid && res.profile != null) {
+                profiles.add(res.profile)
+            } else {
+                errors.add(line.take(40) + " -> " + (res.error ?: "invalid"))
+            }
+        }
+        val summary = if (errors.isEmpty()) "" else "${errors.size} skipped: ${errors.take(3).joinToString(" | ")}"
+        return profiles to summary
+    }
+
+    private val URI_SCHEMES = listOf("vless://", "vmess://", "trojan://", "ss://", "socks5://", "socks://")
+
     private fun redact(secret: String): String {
         if (secret.length <= 6) return "***"
         return "${secret.take(3)}•••${secret.takeLast(3)}"
     }
+
+    /**
+     * Lenient Base64 decode for user-supplied links: accepts standard and
+     * URL-safe alphabets, with or without padding, and ignores newlines.
+     * (java.util.Base64 instead of android.util.Base64 keeps the parser
+     * runnable inside plain-JVM unit tests.)
+     */
+    private fun b64Decode(value: String): ByteArray =
+        Base64.getMimeDecoder().decode(value.trim().replace('-', '+').replace('_', '/'))
 
     private fun parseQuery(query: String?): Map<String, String> {
         if (query.isNullOrBlank()) return emptyMap()
@@ -175,7 +224,7 @@ object MuxConfigParser {
     private fun parseVmess(raw: String): ParsedImportResult {
         return try {
             val b64 = raw.substring("vmess://".length).trim()
-            val decoded = String(Base64.decode(b64, Base64.DEFAULT or Base64.URL_SAFE), Charsets.UTF_8)
+            val decoded = String(b64Decode(b64), Charsets.UTF_8)
             val json = JSONObject(decoded)
             val host = json.optString("add", "")
             val port = json.optString("port", "443").toIntOrNull() ?: 443
@@ -248,10 +297,10 @@ object MuxConfigParser {
                 val at = mainPart.indexOf('@')
                 val userPart = mainPart.substring(0, at)
                 val hostPart = mainPart.substring(at + 1)
-                val creds = if (userPart.contains(":")) userPart else String(Base64.decode(userPart, Base64.DEFAULT or Base64.URL_SAFE))
+                val creds = if (userPart.contains(":")) userPart else String(b64Decode(userPart), Charsets.UTF_8)
                 "$creds@$hostPart"
             } else {
-                String(Base64.decode(mainPart, Base64.DEFAULT or Base64.URL_SAFE))
+                String(b64Decode(mainPart), Charsets.UTF_8)
             }
             val at = normalized.lastIndexOf('@')
             val creds = normalized.substring(0, at)
@@ -315,7 +364,9 @@ object MuxConfigParser {
         var priv = ""
         var pub = ""
         var endpoint = ""
-        var addr = "172.16.0.2/32"
+        var addr = ""
+        var addrV6 = ""
+        var psk = ""
         raw.lines().map { it.trim() }.forEach { line ->
             val idx = line.indexOf('=')
             if (idx > 0) {
@@ -324,8 +375,16 @@ object MuxConfigParser {
                 when (k) {
                     "privatekey" -> priv = v
                     "publickey" -> pub = v
+                    "presharedkey" -> psk = v
                     "endpoint" -> endpoint = v
-                    "address" -> addr = v.substringBefore(',').trim()
+                    "address" -> {
+                        v.split(',').map { it.trim() }.forEach { a ->
+                            when {
+                                a.contains(':') && a.isNotBlank() -> addrV6 = a
+                                a.isNotBlank() -> addr = a
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -335,7 +394,8 @@ object MuxConfigParser {
         val lastColon = endpoint.lastIndexOf(':')
         val host = endpoint.substring(0, lastColon).trim('[', ']')
         val port = endpoint.substring(lastColon + 1).toIntOrNull() ?: 2408
-        val isWarp = host.startsWith("162.159.") || host.startsWith("188.114.")
+        val isWarp = host.startsWith("162.159.") || host.startsWith("188.114.") ||
+            host.equals("engage.cloudflareclient.com", true)
         val profile = ServerProfile(
             id = "wg-${System.currentTimeMillis()}",
             name = if (isWarp) "WARP ($host)" else "WireGuard ($host)",
@@ -348,7 +408,9 @@ object MuxConfigParser {
             rawUri = raw,
             wgPrivateKey = priv,
             publicKey = pub,
-            wgAddress = addr
+            wgAddress = addr.ifBlank { "172.16.0.2/32" },
+            wgAddressV6 = addrV6,
+            wgPresharedKey = psk
         )
         return ParsedImportResult(true, profile, redactedSummary = "wireguard://$host:$port (PrivateKey=${redact(priv)})")
     }
@@ -512,23 +574,30 @@ object MuxConfigParser {
                 )
             }
 
-            VpnProtocol.WIREGUARD, VpnProtocol.WARP, VpnProtocol.WARP_MASQUE -> {
+            VpnProtocol.WIREGUARD, VpnProtocol.WARP -> {
                 outbound.put("protocol", "wireguard")
                 val peer = JSONObject()
                     .put("publicKey", profile.publicKey)
                     .put("endpoint", "${profile.host}:${profile.port}")
                     .put("allowedIPs", JSONArray().put("0.0.0.0/0").put("::/0"))
+                    .put("keepAlive", 25)
+                if (profile.wgPresharedKey.isNotBlank()) {
+                    peer.put("presharedKey", profile.wgPresharedKey)
+                }
+                val addresses = JSONArray().put(profile.wgAddress.ifBlank { "172.16.0.2/32" })
+                if (profile.wgAddressV6.isNotBlank()) addresses.put(profile.wgAddressV6)
                 outbound.put(
                     "settings",
                     JSONObject()
                         .put("secretKey", profile.wgPrivateKey)
-                        .put("address", JSONArray().put(profile.wgAddress.ifBlank { "172.16.0.2/32" }))
+                        .put("address", addresses)
                         .put("mtu", 1280)
+                        .put("dns", JSONArray().put("1.1.1.1"))
                         .put("peers", JSONArray().put(peer))
                 )
             }
 
-            VpnProtocol.SOCKS5, VpnProtocol.TOR, VpnProtocol.PSIPHON -> {
+            VpnProtocol.SOCKS5, VpnProtocol.TOR -> {
                 outbound.put("protocol", "socks")
                 val srv = JSONObject()
                     .put("address", if (profile.protocol == VpnProtocol.TOR) "127.0.0.1" else profile.host)

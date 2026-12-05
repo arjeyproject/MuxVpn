@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.0.0] - 2026-12-05
+
+### Added
+- **One-tap free connection**: the app registers a genuine free Cloudflare WARP account on-device (official client API `v0a5641/reg`, curve25519 keys generated in-app via a pure-Kotlin RFC 7748 X25519 implementation) and connects — a brand-new user no longer needs any config.
+- **Subscription / multi-line import**: paste a Base64 subscription blob or a list of configs; every valid entry is imported at once.
+- **Real tunnel-egress IP display**: when connected, the Home screen shows the actual exit IP & country, fetched through the local SOCKS5 listener (direct checks are shown separately and labeled honestly).
+- **IPv6 leak protection**: IPv6 is now routed through the tunnel (toggle in Profile), closing a real leak vector on dual-stack networks.
+- **Full WireGuard/WARP outbound**: both IPv4+IPv6 interface addresses, preshared key, keepalive 25s, DNS 1.1.1.1 inside the Xray wireguard outbound.
+- Android 13+ `POST_NOTIFICATIONS` runtime request (from 2.2.0, kept).
+
+### Fixed
+- **First-run experience**: removed the fake default "Tor 127.0.0.1:9050" profile that guaranteed a connection failure for new users; Home now offers the free WARP setup instead.
+- **Scanner "Use" button** created WARP profiles with an empty private key (guaranteed engine failure); it now registers a WARP account on the spot when no keys exist.
+- **Honest protocol matrix**: removed the misleading `Psiphon` and `WARP MASQUE` protocol entries (no such engine is bundled); removed the MASQUE scanner pool. The app now claims exactly what it ships: VLESS (TLS/REALITY), VMess, Trojan, Shadowsocks, SOCKS5, WireGuard, Cloudflare WARP (WireGuard), and Tor via the free Orbot app (SOCKS5 chain, modes A/B).
+- DNS server setting is validated (IP literals only) so an invalid value can no longer break tunnel establishment.
+- Tor chain modes C/D removed (they had no real engine behind them); only modes A (standard Tor) and B (Tor + authorized static egress) remain.
+- Config parser is now fully JVM-testable (`java.util.Base64` instead of `android.util.Base64`) with new unit tests: X25519 RFC 7748 vectors, config parsing (VLESS/VMess/WireGuard/subscription) and Xray JSON generation.
+
+### Workflow
+- Version-stamped release assets (`MuxVPN-v3.0.0-release.apk`), build concurrency group, `fail_on_unmatched_files`, explicit permissions.
+
 ## [2.2.0] - 2026-12-05
 
 ### Fixed

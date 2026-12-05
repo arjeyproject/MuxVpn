@@ -9,12 +9,14 @@
 
 ## Core Capabilities
 
-- **CyberMux Cinematic Welcome Experience**: Animated 3D-inspired shield, purely decorative lock (never blocks VPN access or demands YouTube sign-in), particle backdrop, optional Web Audio cues, and revisit trigger in Settings.
-- **Multi-Protocol VPN Engine**: WireGuard, Cloudflare WARP, Cloudflare WARP MASQUE, Tor (Arti), Psiphon, VLESS (TLS/REALITY), VMess, Trojan, Shadowsocks, and SOCKS5 across TCP, UDP, WebSocket, gRPC, HTTPUpgrade, XHTTP, TLS, REALITY, mKCP, and QUIC.
-- **Cloudflare Endpoint Intelligence**: Separate profiles for Consumer WARP, Cloudflare One WireGuard, and Cloudflare One MASQUE; IPv4 & bounded IPv6 probing; explainable 0–100 score; strict Verified Tunnel invariant (ping alone is never proof of a working tunnel); TXT/CSV export.
-- **Tor Proxy Chain**: 4 supported topologies (Standard Tor, Tor + Authorized Static Egress Proxy, Dedicated Static Proxy, Custom Supported Chain), real-time hop graph, fail-closed DNS policy, and Emergency Stop.
-- **ProxyIP Intelligence & Network Toolbox**: Live public IPv4/IPv6 inspection, ASN/rDNS/reputation scoring, DNS/DoH lookup (`A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `PTR`, `DoH`), SSRF-hardened authorized TCP/TLS diagnostics, Speed Test, and AES-256-GCM encrypted backup export.
-- **Bilingual & Adaptive UI**: English (default LTR) and Persian (complete RTL), Dark & Light modes, Desktop NavigationRail & Mobile 5-Tab BottomBar.
+- **One-tap free connection**: the app registers a genuine free Cloudflare WARP account on-device (official client API, curve25519 keys generated in-app) and connects — no config required for new users.
+- **Honest multi-protocol engine** (exactly what ships): VLESS (TLS/REALITY), VMess, Trojan, Shadowsocks, SOCKS5, WireGuard, Cloudflare WARP (via the Xray-core WireGuard outbound) across TCP, WebSocket, gRPC, HTTPUpgrade, XHTTP, TLS and REALITY; Tor via the free Orbot app (SOCKS5 chain, modes A/B).
+- **Subscription import**: paste a Base64 subscription blob or a multi-line config list — every valid entry is imported at once.
+- **Real tunnel-egress IP display**: after connecting, the actual exit IP & country are fetched through the local SOCKS5 listener; direct (unfiltered) checks are shown separately and labeled honestly.
+- **Leak protection**: IPv6 is routed through the tunnel (toggle), DNS is resolved remotely, Kill Switch + Android Always-on VPN guidance.
+- **Cloudflare Endpoint Intelligence**: IPv4 & bounded IPv6 probing; explainable 0–100 score; strict Verified Tunnel invariant (a TCP probe alone is never proof of a working tunnel); TXT export.
+- **Network Toolbox**: DoH lookup, TCP/TLS diagnostics, AES-256-GCM encrypted backup export, Emergency Stop.
+- **Bilingual & Adaptive UI**: English (default LTR) and Persian (complete RTL), Dark & Light modes.
 
 ## Development & Verification
 

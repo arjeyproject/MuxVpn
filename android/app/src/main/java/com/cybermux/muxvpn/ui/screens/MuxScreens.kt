@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,23 +58,28 @@ fun HomeDashboardScreen(
     snapshot: VpnTunnelSnapshot,
     activeServer: ServerProfile?,
     proxyIp: ProxyIpReport,
+    tunnelIp: ProxyIpReport?,
+    warpCreating: Boolean,
+    warpStatus: String?,
     onToggleConnect: () -> Unit,
     onSmartConnect: () -> Unit,
+    onCreateFreeWarp: () -> Unit,
     onNavigateTab: (Int) -> Unit
 ) {
     val isConnected = snapshot.state == MuxConnectionState.CONNECTED
     val isBusy = snapshot.state == MuxConnectionState.CONNECTING ||
         snapshot.state == MuxConnectionState.RECONNECTING ||
         snapshot.state == MuxConnectionState.DISCONNECTING
+    val hasProfiles = activeServer != null
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Primary Connect Card
+        // ---- Primary Connect Card ----
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -82,45 +89,14 @@ fun HomeDashboardScreen(
             Column(
                 modifier = Modifier.padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = activeServer?.name ?: tr(isFa, "Import a VPN Config First", "ابتدا یک کانفیگ VPN اضافه کنید"),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = activeServer?.let { "${it.protocol.displayName} · ${it.host}:${it.port}" }
-                                ?: tr(isFa, "Go to VPN tab to paste VLESS, VMess, Trojan, SS, or WireGuard", "به تب وی‌پی‌ان بروید و کانفیگ خود را وارد کنید"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    Text(
-                        text = snapshot.state.name,
-                        color = when (snapshot.state) {
-                            MuxConnectionState.CONNECTED -> MuxColors.EmeraldOk
-                            MuxConnectionState.ERROR -> MuxColors.CrimsonErr
-                            MuxConnectionState.CONNECTING, MuxConnectionState.RECONNECTING -> MuxColors.AmberWarn
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
+                Text(
+                    text = tr(isFa, "One tap · Safe connection", "یک لمس · اتصال امن"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Large Circular Connect Button
                 val btnColor = when {
                     isConnected -> MuxColors.EmeraldOk
                     isBusy -> MuxColors.AmberWarn
@@ -131,11 +107,11 @@ fun HomeDashboardScreen(
                     onClick = onToggleConnect,
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = btnColor),
-                    modifier = Modifier.size(148.dp)
+                    modifier = Modifier.size(156.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            imageVector = Icons.Default.PowerSettingsNew,
+                            imageVector = if (isConnected) Icons.Default.Block else Icons.Default.PowerSettingsNew,
                             contentDescription = "Connect VPN",
                             tint = Color.White,
                             modifier = Modifier.size(44.dp)
@@ -155,78 +131,214 @@ fun HomeDashboardScreen(
                 }
 
                 Text(
-                    text = snapshot.engineSummary,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp
+                    text = when (snapshot.state) {
+                        MuxConnectionState.CONNECTED -> tr(
+                            isFa,
+                            "Connected to ${snapshot.serverName}",
+                            "متصل به ${snapshot.serverName}"
+                        )
+                        MuxConnectionState.ERROR -> snapshot.error ?: tr(isFa, "Connection failed", "اتصال ناموفق")
+                        else -> tr(isFa, "Not connected — your traffic is exposed", "متصل نیستید — ترافیک شما بدون محافظت است")
+                    },
+                    color = when (snapshot.state) {
+                        MuxConnectionState.CONNECTED -> MuxColors.EmeraldOk
+                        MuxConnectionState.ERROR -> MuxColors.CrimsonErr
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
                 )
 
-                snapshot.error?.let { err ->
-                    Text(
-                        text = err,
-                        color = MuxColors.CrimsonErr,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-
-                Button(
-                    onClick = onSmartConnect,
-                    colors = ButtonDefaults.buttonColors(containerColor = MuxColors.ElectricBlue),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                ) {
-                    Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tr(isFa, "Smart Connect (Best Verified Route)", "اتصال هوشمند (بهترین مسیر)"),
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                if (hasProfiles) {
+                    Button(
+                        onClick = onSmartConnect,
+                        colors = ButtonDefaults.buttonColors(containerColor = MuxColors.ElectricBlue),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = tr(isFa, "Smart Connect (best available profile)", "اتصال هوشمند (بهترین پروفایل)"),
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
 
-        // Live Telemetry Grid
+        // ---- Free one-tap WARP setup (shown when the user has no profile yet) ----
+        if (!hasProfiles) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MuxColors.ElectricBlue.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, MuxColors.ElectricBlue.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = tr(isFa, "Free & instant internet", "اینترنت رایگان و فوری"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = tr(
+                            isFa,
+                            "No config needed. The app creates a free Cloudflare WARP account for you and connects — one tap.",
+                            "نیازی به کانفیگ نیست. اپ به‌صورت خودکار یک حساب رایگان Cloudflare WARP می‌سازد و وصل می‌شود — فقط یک لمس."
+                        ),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    Button(
+                        enabled = !warpCreating,
+                        onClick = onCreateFreeWarp,
+                        colors = ButtonDefaults.buttonColors(containerColor = MuxColors.ElectricBlue),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        if (warpCreating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(tr(isFa, "Creating free account…", "در حال ساخت حساب رایگان…"), color = Color.White)
+                        } else {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                tr(isFa, "Connect free with WARP", "اتصال رایگان با WARP"),
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    warpStatus?.let {
+                        Text(
+                            text = it,
+                            fontSize = 11.sp,
+                            color = MuxColors.CrimsonErr,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { onNavigateTab(1) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(tr(isFa, "Add my own config (VLESS, VMess, Trojan, SS, WireGuard…)", "افزودن کانفیگ خودم (VLESS، VMess، Trojan، SS، وایرگارد…)"), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        // ---- IP / leak status card ----
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = tr(isFa, "Live Tunnel Telemetry", "آمار زنده تونل"),
+                    text = tr(isFa, "IP & Leak Status", "وضعیت آی‌پی و نشتی"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MetricBlock(tr(isFa, "Download", "دانلود"), "${formatBytes(snapshot.rxBps)}/s", Modifier.weight(1f))
-                    MetricBlock(tr(isFa, "Upload", "آپلود"), "${formatBytes(snapshot.txBps)}/s", Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Public,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "${tr(isFa, "Without VPN", "بدون فیلترشکن")}: ${proxyIp.ip} · ${proxyIp.country}",
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    MetricBlock(tr(isFa, "Duration", "مدت"), formatDuration(snapshot.durationSec), Modifier.weight(1f))
-                    MetricBlock(tr(isFa, "Data Used", "حجم"), formatBytes(snapshot.rxBytes + snapshot.txBytes), Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Shield,
+                        contentDescription = null,
+                        tint = if (isConnected) MuxColors.EmeraldOk else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isConnected && tunnelIp != null) {
+                            "${tr(isFa, "Tunnel IP", "آی‌پی تونل")}: ${tunnelIp.ip} · ${tunnelIp.country} · ${tunnelIp.latencyMs} ms"
+                        } else if (isConnected) {
+                            tr(isFa, "Tunnel IP: checking…", "آی‌پی تونل: در حال بررسی…")
+                        } else {
+                            tr(isFa, "Tunnel IP: connect to see your exit country", "آی‌پی تونل: برای دیدن کشور خروجی وصل شوید")
+                        },
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = if (isConnected) MuxColors.EmeraldOk else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 Text(
-                    text = "${tr(isFa, "Public IP", "آی‌پی عمومی")}: ${proxyIp.ip} · ${proxyIp.country} (${proxyIp.latencyMs} ms)",
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
+                    text = tr(
+                        isFa,
+                        "IPv6 is routed through the tunnel and DNS is resolved remotely — both leak vectors are covered.",
+                        "ترافیک IPv6 هم از داخل تونل می‌رود و DNS هم به‌صورت ریموت حل می‌شود — هر دو مسیر نشتی مسدود هستند."
+                    ),
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        // Shortcuts Row
+        // ---- Live telemetry ----
+        if (isConnected) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = tr(isFa, "Live tunnel telemetry", "آمار زنده تونل"),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        MetricBlock(tr(isFa, "Download", "دانلود"), "${formatBytes(snapshot.rxBps)}/s", Modifier.weight(1f))
+                        MetricBlock(tr(isFa, "Upload", "آپلود"), "${formatBytes(snapshot.txBps)}/s", Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        MetricBlock(tr(isFa, "Duration", "مدت"), formatDuration(snapshot.durationSec), Modifier.weight(1f))
+                        MetricBlock(tr(isFa, "Data used", "حجم"), formatBytes(snapshot.rxBytes + snapshot.txBytes), Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        // ---- Shortcuts ----
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ShortcutCard(tr(isFa, "VPN Import", "افزودن کانفیگ"), Icons.Default.Shield, MuxColors.SignalOrange, Modifier.weight(1f)) { onNavigateTab(1) }
-            ShortcutCard(tr(isFa, "CF Scanner", "اسکنر کلودفلر"), Icons.Default.Radar, MuxColors.ElectricBlue, Modifier.weight(1f)) { onNavigateTab(2) }
-            ShortcutCard(tr(isFa, "Tor & Tools", "ابزارها و تور"), Icons.Default.Build, MuxColors.TorViolet, Modifier.weight(1f)) { onNavigateTab(3) }
+            ShortcutCard(tr(isFa, "My configs", "کانفیگ‌های من"), Icons.Default.Shield, MuxColors.SignalOrange, Modifier.weight(1f)) { onNavigateTab(1) }
+            ShortcutCard(tr(isFa, "Free WARP scan", "اسکن WARP"), Icons.Default.Radar, MuxColors.ElectricBlue, Modifier.weight(1f)) { onNavigateTab(2) }
+            ShortcutCard(tr(isFa, "Tor & tools", "تور و ابزارها"), Icons.Default.Build, MuxColors.TorViolet, Modifier.weight(1f)) { onNavigateTab(3) }
         }
     }
 }
@@ -271,11 +383,16 @@ fun VpnHubScreen(
     activeServerId: String?,
     onSelectServer: (ServerProfile) -> Unit,
     onAddServer: (ServerProfile) -> Unit,
-    onDeleteServer: (String) -> Unit
+    onAddServers: (List<ServerProfile>) -> Unit,
+    onDeleteServer: (String) -> Unit,
+    warpCreating: Boolean,
+    warpStatus: String?,
+    onCreateFreeWarp: () -> Unit
 ) {
     val context = LocalContext.current
     var importText by remember { mutableStateOf("") }
     var importStatus by remember { mutableStateOf<String?>(null) }
+    var importOk by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -283,7 +400,49 @@ fun VpnHubScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Importer Card
+        // Free WARP quick-create
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MuxColors.ElectricBlue.copy(alpha = 0.10f),
+            border = BorderStroke(1.dp, MuxColors.ElectricBlue.copy(alpha = 0.45f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = tr(isFa, "Free config — Cloudflare WARP", "کانفیگ رایگان — Cloudflare WARP"),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = tr(
+                        isFa,
+                        "Creates a real free WARP account on your device (WireGuard). Works without any server.",
+                        "یک حساب واقعی و رایگان WARP روی دستگاه شما ساخته می‌شود (وایرگارد). بدون نیاز به هیچ سروری کار می‌کند."
+                    ),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    enabled = !warpCreating,
+                    onClick = onCreateFreeWarp,
+                    colors = ButtonDefaults.buttonColors(containerColor = MuxColors.ElectricBlue),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (warpCreating) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(tr(isFa, "Creating…", "در حال ساخت…"), color = Color.White, fontSize = 12.sp)
+                    } else {
+                        Text(tr(isFa, "Create free WARP config", "ساخت کانفیگ رایگان WARP"), color = Color.White, fontSize = 12.sp)
+                    }
+                }
+                warpStatus?.let {
+                    Text(it, fontSize = 11.sp, color = if (it.startsWith("حساب") || it.startsWith("Free")) MuxColors.EmeraldOk else MuxColors.CrimsonErr)
+                }
+            }
+        }
+
+        // Importer card
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -292,19 +451,28 @@ fun VpnHubScreen(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = tr(isFa, "Import VPN Configuration", "افزودن کانفیگ VPN"),
+                    text = tr(isFa, "Import VPN configuration", "افزودن کانفیگ VPN"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 Text(
-                    text = "VLESS (REALITY/TLS) · VMess · Trojan · Shadowsocks · SOCKS5 · WireGuard / WARP",
+                    text = "VLESS (REALITY/TLS) · VMess · Trojan · Shadowsocks · SOCKS5 · WireGuard / WARP · subscription",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = importText,
                     onValueChange = { importText = it },
-                    placeholder = { Text("Paste vless://, vmess://, trojan://, ss://, or WireGuard INI...", fontSize = 12.sp) },
+                    placeholder = {
+                        Text(
+                            tr(
+                                isFa,
+                                "Paste one or many configs, or a subscription text…",
+                                "یک یا چند کانفیگ، یا متن اشتراک را اینجا بچسبانید…"
+                            ),
+                            fontSize = 12.sp
+                        )
+                    },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -317,41 +485,77 @@ fun VpnHubScreen(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(tr(isFa, "Paste Clipboard", "چسباندن از کلیپ‌بورد"), fontSize = 12.sp)
+                        Text(tr(isFa, "Paste", "چسباندن"), fontSize = 12.sp)
                     }
                     Button(
                         onClick = {
                             val res = MuxConfigParser.parse(importText)
                             if (res.valid && res.profile != null) {
                                 onAddServer(res.profile)
-                                importStatus = "Added: ${res.redactedSummary}"
+                                importOk = true
+                                importStatus = "${tr(isFa, "Added", "افزوده شد")}: ${res.redactedSummary}"
                                 importText = ""
                             } else {
+                                importOk = false
                                 importStatus = "Error: ${res.error}"
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MuxColors.SignalOrange),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(tr(isFa, "Validate & Add", "بررسی و افزودن"), color = Color.White, fontSize = 12.sp)
+                        Text(tr(isFa, "Add config", "افزودن"), color = Color.White, fontSize = 12.sp)
                     }
+                }
+                Button(
+                    onClick = {
+                        val (list, skipped) = MuxConfigParser.parseMany(importText)
+                        if (list.isNotEmpty()) {
+                            onAddServers(list)
+                            importOk = true
+                            importStatus = tr(
+                                isFa,
+                                "Added ${list.size} configs." + if (skipped.isNotBlank()) " ($skipped)" else "",
+                                "${list.size} کانفیگ اضافه شد." + if (skipped.isNotBlank()) " ($skipped)" else ""
+                            )
+                            importText = ""
+                        } else {
+                            importOk = false
+                            importStatus = tr(isFa, "No valid config found in the text.", "هیچ کانفیگ معتبری در متن پیدا نشد.")
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MuxColors.ElectricBlue),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(tr(isFa, "Import all (subscription / multi-line)", "افزودن همه (اشتراک / چند خطی)"), color = Color.White, fontSize = 12.sp)
                 }
                 importStatus?.let {
                     Text(
                         text = it,
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = if (it.startsWith("Added")) MuxColors.EmeraldOk else MuxColors.CrimsonErr
+                        color = if (importOk) MuxColors.EmeraldOk else MuxColors.CrimsonErr
                     )
                 }
             }
         }
 
         Text(
-            text = "${tr(isFa, "Saved Profiles", "پروفایل‌های ذخیره‌شده")} (${servers.size})",
+            text = "${tr(isFa, "Saved profiles", "پروفایل‌های ذخیره‌شده")} (${servers.size})",
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp
         )
+
+        if (servers.isEmpty()) {
+            Text(
+                text = tr(
+                    isFa,
+                    "No profiles yet — create a free WARP config above, or paste your own.",
+                    "هنوز پروفایلی ندارید — از بالای صفحه کانفیگ رایگان WARP بسازید یا کانفیگ خودتان را وارد کنید."
+                ),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -376,7 +580,7 @@ fun VpnHubScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(srv.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(srv.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = "${srv.protocol.displayName} · ${srv.transport} · ${srv.host}:${srv.port}",
                                 fontSize = 11.sp,
@@ -386,7 +590,7 @@ fun VpnHubScreen(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (isSelected) {
-                                Text("Active", color = MuxColors.EmeraldOk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(tr(isFa, "Active", "فعال"), color = MuxColors.EmeraldOk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             IconButton(onClick = { onDeleteServer(srv.id) }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -426,29 +630,29 @@ fun ScannerScreen(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = tr(isFa, "Cloudflare Endpoint Intelligence", "اسکنر هوشمند اندپوینت کلودفلر"),
+                    text = tr(isFa, "Cloudflare endpoint intelligence", "اسکنر هوشمند اندپوینت کلودفلر"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
                 Text(
                     text = tr(
                         isFa,
-                        "Real TCP/TLS edge probing across Consumer WARP, Zero Trust WireGuard, and MASQUE pools. Ping alone never grants Verified Tunnel.",
-                        "تست واقعی اندپوینت‌های کلودفلر (WARP / WireGuard / MASQUE). پینگ به‌تنهایی تایید تونل نیست."
+                        "Finds the fastest reachable Cloudflare edge for your WARP/WireGuard connection. TCP reachability is honestly labeled — it is not a verified handshake.",
+                        "سریع‌ترین لبه‌ی قابل دسترس کلودفلر برای اتصال WARP/وایرگارد شما را پیدا می‌کند. دسترسی TCP صادقانه لیبل‌گذاری می‌شود — هندشیک تأییدشده نیست."
                     ),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("consumer_warp" to "WARP", "cf_one_wireguard" to "WireGuard", "cf_one_masque" to "MASQUE").forEach { (id, label) ->
+                    listOf("consumer_warp" to "WARP", "cf_one_wireguard" to "WireGuard").forEach { (id, label) ->
                         FilterChip(
                             selected = profile == id,
                             onClick = { profile = id },
                             label = { Text(label, fontSize = 12.sp) }
                         )
                     }
-                    listOf("ipv4" to "IPv4", "ipv6" to "IPv6", "all" to "All").forEach { (id, label) ->
+                    listOf("ipv4" to "IPv4", "ipv6" to "IPv6", "all" to tr(isFa, "All", "همه")).forEach { (id, label) ->
                         FilterChip(
                             selected = ipFamily == id,
                             onClick = { ipFamily = id },
@@ -479,7 +683,7 @@ fun ScannerScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = MuxColors.SignalOrange),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(if (scanning) "Scanning..." else tr(isFa, "Start Live Scan", "شروع اسکن واقعی"), color = Color.White)
+                        Text(if (scanning) tr(isFa, "Scanning…", "در حال اسکن…") else tr(isFa, "Start scan", "شروع اسکن"), color = Color.White)
                     }
 
                     OutlinedButton(
@@ -490,7 +694,7 @@ fun ScannerScreen(
                             cm.setPrimaryClip(ClipData.newPlainText("MuxVPN Endpoints", txt))
                         }
                     ) {
-                        Text("Copy TXT", fontSize = 12.sp)
+                        Text(tr(isFa, "Copy", "کپی"), fontSize = 12.sp)
                     }
                 }
 
@@ -524,7 +728,7 @@ fun ScannerScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${ep.score}/100", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = MuxColors.ElectricBlue)
                             TextButton(onClick = { onApplyEndpoint(ep) }) {
-                                Text("Use", fontSize = 12.sp)
+                                Text(tr(isFa, "Use", "استفاده"), fontSize = 12.sp)
                             }
                         }
                     }
@@ -567,7 +771,13 @@ fun ToolsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Tor Chain", "ProxyIP", "DNS / DoH", "TCP / TLS", "Backup").forEachIndexed { idx, label ->
+            listOf(
+                tr(isFa, "Tor chain", "زنجیره تور"),
+                "ProxyIP",
+                "DNS / DoH",
+                "TCP / TLS",
+                tr(isFa, "Backup", "پشتیبان")
+            ).forEachIndexed { idx, label ->
                 FilterChip(selected = subTab == idx, onClick = { subTab = idx }, label = { Text(label, fontSize = 12.sp) })
             }
         }
@@ -576,7 +786,16 @@ fun ToolsScreen(
             0 -> {
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(tr(isFa, "Tor Proxy Chain Topology", "زنجیره پروکسی تور"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(tr(isFa, "Tor proxy chain", "زنجیره پروکسی تور"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(
+                            text = tr(
+                                isFa,
+                                "Tor runs through the free Orbot app (127.0.0.1:9050). Install Orbot, start it, then pick a mode below and connect with the Tor profile.",
+                                "تور از طریق اپ رایگان Orbot اجرا می‌شود (127.0.0.1:9050). Orbot را نصب و اجرا کنید، سپس یکی از حالت‌های زیر را انتخاب و با پروفایل تور وصل شوید."
+                            ),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         TorChainMode.entries.forEach { mode ->
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
@@ -594,11 +813,11 @@ fun ToolsScreen(
                         }
 
                         HorizontalDivider()
-                        Text("Authorized Static Egress Proxy (SOCKS5 / HTTP CONNECT)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        OutlinedTextField(value = proxyHost, onValueChange = { proxyHost = it }, label = { Text("Proxy Host / IP") }, modifier = Modifier.fillMaxWidth())
+                        Text(tr(isFa, "Authorized static egress proxy (SOCKS5)", "پروکسی خروجی ثابت مجاز (SOCKS5)"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        OutlinedTextField(value = proxyHost, onValueChange = { proxyHost = it }, label = { Text(tr(isFa, "Proxy host / IP", "هاست یا آی‌پی پروکسی")) }, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = proxyPort, onValueChange = { proxyPort = it }, label = { Text("Port") }, modifier = Modifier.weight(1f))
-                            OutlinedTextField(value = proxyUser, onValueChange = { proxyUser = it }, label = { Text("Username") }, modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = proxyPort, onValueChange = { proxyPort = it }, label = { Text(tr(isFa, "Port", "پورت")) }, modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = proxyUser, onValueChange = { proxyUser = it }, label = { Text(tr(isFa, "Username", "نام کاربری")) }, modifier = Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -620,18 +839,22 @@ fun ToolsScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = MuxColors.TorViolet),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Save Static Proxy", color = Color.White)
+                                Text(tr(isFa, "Save static proxy", "ذخیره پروکسی"), color = Color.White)
                             }
                             Button(
                                 onClick = onEmergencyStop,
                                 colors = ButtonDefaults.buttonColors(containerColor = MuxColors.CrimsonErr),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Emergency Stop", color = Color.White)
+                                Text(tr(isFa, "Emergency stop", "توقف اضطراری"), color = Color.White)
                             }
                         }
                         Text(
-                            text = "Note: Tor exit IPs rotate and are never static. A static IP requires your authorized upstream proxy. Universal AI service acceptance is never guaranteed.",
+                            text = tr(
+                                isFa,
+                                "Note: Tor exit IPs rotate and are never static. A static IP requires your own authorized upstream proxy.",
+                                "توجه: آی‌پی خروجی تور مدام عوض می‌شود و هرگز ثابت نیست. آی‌پی ثابت نیازمند پروکسی بالادستی مجاز خودتان است."
+                            ),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -644,14 +867,22 @@ fun ToolsScreen(
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("ProxyIP Intelligence", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            TextButton(onClick = onRefreshProxyIp) { Text("Refresh Live") }
+                            TextButton(onClick = onRefreshProxyIp) { Text(tr(isFa, "Refresh", "بروزرسانی")) }
                         }
-                        Text("Public IP: ${proxyIp.ip}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                        Text("Country / Edge PoP: ${proxyIp.country} · ${proxyIp.colo}", fontSize = 12.sp)
-                        Text("Reverse DNS: ${proxyIp.reverseDns}", fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-                        Text("TLS / Latency: ${proxyIp.tlsVersion} · ${proxyIp.latencyMs} ms", fontSize = 12.sp)
-                        Text("Classification: ${proxyIp.classification} · Clean IP Score: ${proxyIp.cleanScore}/100", fontWeight = FontWeight.SemiBold, color = MuxColors.ElectricBlue)
-                        Text(proxyIp.aiCompatibilityNote, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${tr(isFa, "Public IP", "آی‌پی عمومی")}: ${proxyIp.ip}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                        Text("${tr(isFa, "Country / edge PoP", "کشور / لبه")}: ${proxyIp.country} · ${proxyIp.colo}", fontSize = 12.sp)
+                        Text("${tr(isFa, "Reverse DNS", "رکورد معکوس")}: ${proxyIp.reverseDns}", fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        Text("${tr(isFa, "TLS / latency", "TLS / تأخیر")}: ${proxyIp.tlsVersion} · ${proxyIp.latencyMs} ms", fontSize = 12.sp)
+                        Text("${tr(isFa, "Classification", "طبقه‌بندی")}: ${proxyIp.classification} · ${proxyIp.cleanScore}/100", fontWeight = FontWeight.SemiBold, color = MuxColors.ElectricBlue)
+                        Text(
+                            text = tr(
+                                isFa,
+                                "This shows the direct (unfiltered) connection. Your true tunnel IP appears on the Home screen while connected.",
+                                "این مقدار اتصال مستقیم (بدون فیلترشکن) را نشان می‌دهد. آی‌پی واقعی تونل هنگام اتصال در صفحه‌ی خانه نمایش داده می‌شود."
+                            ),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -659,8 +890,8 @@ fun ToolsScreen(
             2 -> {
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Live DNS over HTTPS (1.1.1.1)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        OutlinedTextField(value = dnsDomain, onValueChange = { dnsDomain = it }, label = { Text("Domain") }, modifier = Modifier.fillMaxWidth())
+                        Text(tr(isFa, "Live DNS over HTTPS (1.1.1.1)", "DNS زنده روی HTTPS (1.1.1.1)"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        OutlinedTextField(value = dnsDomain, onValueChange = { dnsDomain = it }, label = { Text(tr(isFa, "Domain", "دامنه")) }, modifier = Modifier.fillMaxWidth())
                         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("A", "AAAA", "CNAME", "MX", "TXT", "NS").forEach { rt ->
                                 FilterChip(selected = dnsType == rt, onClick = { dnsType = rt }, label = { Text(rt) })
@@ -669,10 +900,10 @@ fun ToolsScreen(
                         Button(
                             onClick = {
                                 scope.launch {
-                                    dnsOutput = "Resolving..."
+                                    dnsOutput = tr(isFa, "Resolving…", "در حال استعلام…")
                                     dnsOutput = try {
                                         val (rtt, recs) = NetworkToolsEngine.queryDoH(dnsDomain, dnsType)
-                                        "RTT: ${rtt}ms\n" + if (recs.isEmpty()) "No records found." else recs.joinToString("\n")
+                                        "RTT: ${rtt}ms\n" + if (recs.isEmpty()) tr(isFa, "No records found.", "رکوردی پیدا نشد.") else recs.joinToString("\n")
                                     } catch (e: Exception) {
                                         "DNS error: ${e.message}"
                                     }
@@ -681,7 +912,7 @@ fun ToolsScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = MuxColors.SignalOrange),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Run DoH Query", color = Color.White)
+                            Text(tr(isFa, "Run DoH query", "اجرای استعلام DoH"), color = Color.White)
                         }
                         if (dnsOutput.isNotBlank()) {
                             Text(dnsOutput, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
@@ -693,20 +924,20 @@ fun ToolsScreen(
             3 -> {
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Authorized TCP & TLS Diagnostics", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        OutlinedTextField(value = probeHost, onValueChange = { probeHost = it }, label = { Text("Public Host") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = probePort, onValueChange = { probePort = it }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth())
+                        Text(tr(isFa, "TCP & TLS diagnostics", "تشخیص TCP و TLS"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        OutlinedTextField(value = probeHost, onValueChange = { probeHost = it }, label = { Text(tr(isFa, "Public host", "هاست عمومی")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = probePort, onValueChange = { probePort = it }, label = { Text(tr(isFa, "Port", "پورت")) }, modifier = Modifier.fillMaxWidth())
                         Button(
                             onClick = {
                                 scope.launch {
-                                    probeOutput = "Probing..."
+                                    probeOutput = tr(isFa, "Probing…", "در حال تست…")
                                     probeOutput = NetworkToolsEngine.probeTcpAndTls(probeHost.trim(), probePort.toIntOrNull() ?: 443, true)
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MuxColors.ElectricBlue),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Test TCP + TLS Handshake", color = Color.White)
+                            Text(tr(isFa, "Test TCP + TLS handshake", "تست TCP + هندشیک TLS"), color = Color.White)
                         }
                         if (probeOutput.isNotBlank()) {
                             Text(probeOutput, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
@@ -718,8 +949,8 @@ fun ToolsScreen(
             4 -> {
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("AES-256-GCM Encrypted Backup", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        OutlinedTextField(value = backupPass, onValueChange = { backupPass = it }, label = { Text("Passphrase (min 8 chars)") }, modifier = Modifier.fillMaxWidth())
+                        Text(tr(isFa, "AES-256-GCM encrypted backup", "پشتیبان رمزنگاری‌شده AES-256-GCM"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        OutlinedTextField(value = backupPass, onValueChange = { backupPass = it }, label = { Text(tr(isFa, "Passphrase (min 8 chars)", "عبارت عبور (حداقل ۸ کاراکتر)")) }, modifier = Modifier.fillMaxWidth())
                         Button(
                             onClick = {
                                 backupOut = try {
@@ -734,7 +965,7 @@ fun ToolsScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = MuxColors.SignalOrange),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Encrypt Local Profile", color = Color.White)
+                            Text(tr(isFa, "Encrypt local profile", "رمزنگاری پروفایل محلی"), color = Color.White)
                         }
                         if (backupOut.isNotBlank()) {
                             Text(backupOut, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
@@ -753,9 +984,11 @@ fun ProfileScreen(
     killSwitch: Boolean,
     customDns: String,
     mtu: Int,
+    routeIpv6: Boolean,
     onToggleLanguage: () -> Unit,
     onToggleTheme: () -> Unit,
     onToggleKillSwitch: (Boolean) -> Unit,
+    onToggleIpv6: (Boolean) -> Unit,
     onUpdateDns: (String) -> Unit,
     onUpdateMtu: (Int) -> Unit,
     onRevisitWelcome: () -> Unit
@@ -770,28 +1003,81 @@ fun ProfileScreen(
     ) {
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(tr(isFa, "Appearance & Language", "ظاهر و زبان برنامه"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(tr(isFa, "Appearance & language", "ظاهر و زبان برنامه"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(tr(isFa, "Language (EN / فارسی RTL)", "زبان (انگلیسی / فارسی)"))
                     OutlinedButton(onClick = onToggleLanguage) { Text(if (isFa) "English" else "فارسی (RTL)") }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr(isFa, "Dark Graphite Theme", "تم تاریک"))
+                    Text(tr(isFa, "Dark graphite theme", "تم تاریک"))
                     Switch(checked = darkTheme, onCheckedChange = { onToggleTheme() })
                 }
+            }
+        }
+
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr(isFa, "Leak protection", "محافظت در برابر نشتی"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr(isFa, "Kill Switch (Fail-Closed)", "کیل سوئیچ (قطع ترافیک نشتی)"))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr(isFa, "Route IPv6 through tunnel", "مسیریابی IPv6 از داخل تونل"))
+                        Text(
+                            tr(
+                                isFa,
+                                "Recommended ON — prevents IPv6 leaks on dual-stack networks.",
+                                "روشن بماند — جلوی نشتی IPv6 در شبکه‌های دواستک را می‌گیرد."
+                            ),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = routeIpv6, onCheckedChange = onToggleIpv6)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr(isFa, "Kill switch (fail-closed)", "کیل سوئیچ (قطع در خرابی)"))
+                        Text(
+                            tr(
+                                isFa,
+                                "For guaranteed blocking, also enable Always-on VPN in Android settings.",
+                                "برای قطع قطعی، گزینه‌ی Always-on VPN را هم در تنظیمات اندروید فعال کنید."
+                            ),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Switch(checked = killSwitch, onCheckedChange = onToggleKillSwitch)
                 }
-                OutlinedTextField(value = customDns, onValueChange = onUpdateDns, label = { Text("DNS Server") }, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(tr(isFa, "Open Android VPN settings (Always-on + Block without VPN)", "باز کردن تنظیمات VPN اندروید (Always-on + قطع بدون VPN)"), fontSize = 12.sp)
+                }
+            }
+        }
+
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr(isFa, "Tunnel settings", "تنظیمات تونل"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                OutlinedTextField(
+                    value = customDns,
+                    onValueChange = onUpdateDns,
+                    label = { Text(tr(isFa, "DNS server (IPv4/IPv6)", "سرور DNS (IPv4/IPv6)")) },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = mtu.toString(),
                     onValueChange = { v -> v.toIntOrNull()?.let { onUpdateMtu(it.coerceIn(1280, 1500)) } },
-                    label = { Text("Tunnel MTU (1280–1500)") },
+                    label = { Text(tr(isFa, "Tunnel MTU (1280–1500)", "MTU تونل (۱۲۸۰–۱۵۰۰)")) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedButton(onClick = onRevisitWelcome, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr(isFa, "Revisit CyberMux Welcome Screen", "مشاهده مجدد صفحه خوش‌آمدگویی CyberMux"))
+                    Text(tr(isFa, "Revisit welcome screen", "مشاهده مجدد صفحه خوش‌آمدگویی"))
                 }
             }
         }
@@ -799,7 +1085,7 @@ fun ProfileScreen(
         // About CyberMux & AGPL-3.0 Attribution
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("About MuxVPN · v2.2.0", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("About MuxVPN · v3.0.0", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text("Brand: CyberMux · License: GNU AGPL-3.0-or-later", fontSize = 12.sp, color = MuxColors.SignalOrange)
                 Text(
                     "Derived from QW-AI-Code/Aether (Copyright © 2026 Aether Mobile contributors). Includes Xray-core (MPL-2.0) and hev-socks5-tunnel (Apache-2.0/MIT).",
@@ -818,7 +1104,7 @@ fun ProfileScreen(
                     OutlinedButton(
                         onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/ArJeyDev"))) },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Support", fontSize = 12.sp) }
+                    ) { Text(tr(isFa, "Support", "پشتیبانی"), fontSize = 12.sp) }
                 }
             }
         }

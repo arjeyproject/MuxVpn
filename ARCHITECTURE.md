@@ -5,11 +5,10 @@
 An audit of `QW-AI-Code/Aether` confirmed:
 - **License**: GNU AGPL-3.0-or-later (`Copyright (C) 2026 Aether Mobile contributors`).
 - **Tunnel Bridge**: Android `VpnService` bridged via `hev-socks5-tunnel` (Apache-2.0 / MIT).
-- **Multi-Protocol Engines**:
-  - Cloudflare WARP (WireGuard UDP and MASQUE HTTP/3)
-  - Rust `arti` (`tor-chanmgr` 0.46.0 & `tor-dirclient` 0.46.0) for Tor
-  - `psiphon-tunnel-core` (`libpsiphon.so`, GPL-3.0)
-  - `Xray-core v25.12.8` (`libxray.so`, MPL-2.0) for VLESS, VMess, Trojan, Shadowsocks, SOCKS5
+- **Protocols shipped in this repository** (honest matrix — no unbundled engines are claimed):
+  - VLESS (TLS/REALITY), VMess, Trojan, Shadowsocks, SOCKS5 — `Xray-core v26.11.9` (`libxray.so`, MPL-2.0)
+  - WireGuard & Cloudflare WARP — Xray WireGuard outbound; free WARP accounts registered on-device (`WarpEngine`, official client API + in-app RFC 7748 X25519)
+  - Tor — via the free Orbot app (SOCKS5 127.0.0.1:9050), chain modes A/B through Xray `sockopt.dialerProxy`
 - **Build Reliability Fix Reused**: Gradle `settings.gradle.kts` includes Google's GCS Maven Central mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) as a fallback after `mavenCentral()` to eliminate Sonatype 403 runner flakes.
 
 ## 2. Modular Repository Architecture
@@ -30,6 +29,8 @@ An audit of `QW-AI-Code/Aether` confirmed:
 │       ├── build.gradle.kts
 │       ├── proguard-rules.pro
 │       └── src/main/java/com/cybermux/muxvpn/
+│           ├── crypto/Curve25519.kt          # RFC 7748 X25519 (unit-tested vs official vectors)
+│           ├── network/WarpEngine.kt          # On-device free Cloudflare WARP registration
 │           ├── vpn/MuxVpnService.kt
 │           └── ui/welcome/CyberMuxWelcomeScreen.kt
 └── .github/workflows/

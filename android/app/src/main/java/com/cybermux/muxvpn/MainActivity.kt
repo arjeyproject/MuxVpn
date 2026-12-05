@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val prefs = getSharedPreferences("muxvpn_promax_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences("muxvpn_prefs", Context.MODE_PRIVATE)
 
         setContent {
             var showWelcome by remember { mutableStateOf(!prefs.getBoolean("onboarded_v2", false)) }

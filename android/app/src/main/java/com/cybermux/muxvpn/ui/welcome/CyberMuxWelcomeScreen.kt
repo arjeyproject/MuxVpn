@@ -80,7 +80,7 @@ fun CyberMuxWelcomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "MuxVPN PROMAX",
+                    text = "MuxVPN",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp

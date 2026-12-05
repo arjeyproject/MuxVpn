@@ -724,7 +724,7 @@ fun ToolsScreen(
                             onClick = {
                                 backupOut = try {
                                     NetworkToolsEngine.encryptBackupAesGcm(
-                                        """{"app":"MuxVPN PROMAX","torMode":"${torMode.name}"}""",
+                                        """{"app":"MuxVPN","torMode":"${torMode.name}"}""",
                                         backupPass
                                     )
                                 } catch (e: Exception) {
@@ -799,7 +799,7 @@ fun ProfileScreen(
         // About CyberMux & AGPL-3.0 Attribution
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("About MuxVPN PROMAX · v2.1.0", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("About MuxVPN · v2.1.1", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text("Brand: CyberMux · License: GNU AGPL-3.0-or-later", fontSize = 12.sp, color = MuxColors.SignalOrange)
                 Text(
                     "Derived from QW-AI-Code/Aether (Copyright © 2026 Aether Mobile contributors). Includes Xray-core (MPL-2.0) and hev-socks5-tunnel (Apache-2.0/MIT).",

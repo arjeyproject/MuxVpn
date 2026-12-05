@@ -2,7 +2,7 @@ import { Language } from './types';
 
 export const TRANSLATIONS: Record<Language, Record<string, string>> = {
   en: {
-    brand: 'MuxVPN PROMAX',
+    brand: 'MuxVPN',
     cybermux: 'CyberMux',
     // Welcome
     welcomeHeadline: 'Welcome to MuxVPN',
@@ -87,7 +87,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     languageLabel: 'Language',
   },
   fa: {
-    brand: 'MuxVPN PROMAX',
+    brand: 'MuxVPN',
     cybermux: 'سایبرماکس (CyberMux)',
     // Welcome
     welcomeHeadline: 'به MuxVPN خوش آمدید',

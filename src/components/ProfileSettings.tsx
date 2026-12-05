@@ -395,7 +395,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
           </div>
           <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#090B10] p-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300 space-y-2">
             <p>
-              <strong>Zero Browsing History Collection:</strong> MuxVPN PROMAX does not collect, log, or transmit browsing history, DNS queries, or proxy credentials to external servers.
+              <strong>Zero Browsing History Collection:</strong> MuxVPN does not collect, log, or transmit browsing history, DNS queries, or proxy credentials to external servers.
             </p>
             <p>
               <strong>No Fake Verification or Credential Harvesting:</strong> The CyberMux welcome emblem is purely decorative and never locks functionality or requests YouTube/Google sign-in.
@@ -414,7 +414,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
               </div>
               <div>
                 <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                  MuxVPN PROMAX · v2.0.0
+                  MuxVPN · v2.0.0
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Engineered for Freedom by CyberMux · AGPL-3.0-or-later
@@ -471,7 +471,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
 
           <section className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#11141C] p-6 space-y-4">
             <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-              Release Notes · v2.0.0 PROMAX
+              Release Notes · v2.1.1
             </h3>
             <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               <li>• CyberMux cinematic onboarding with decorative 3D shield, particle canvas, and optional audio cues.</li>

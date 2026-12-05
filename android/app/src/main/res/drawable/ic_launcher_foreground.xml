@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MuxVPN foreground: typographic "M" monogram with a signal dot at the center vertex -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ambient glow behind the mark -->
+    <path
+        android:pathData="M54,30 a24,24 0 1,0 0.01,0 z"
+        android:fillColor="#2D8CFF"
+        android:fillAlpha="0.14" />
+    <!-- the M: rounded stroke, drawn inside the 66dp safe zone -->
+    <path
+        android:pathData="M37,69 L37,45 L54,60 L71,45 L71,69"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="8.5"
+        android:strokeLineCap="Round"
+        android:strokeLineJoin="Round"
+        android:fillColor="#00000000" />
+    <!-- signal dot on the middle vertex (mux point) -->
+    <path
+        android:pathData="M54,60 m-4.6,0 a4.6,4.6 0 1,1 9.2,0 a4.6,4.6 0 1,1 -9.2,0"
+        android:fillColor="#FF6A1A" />
+</vector>

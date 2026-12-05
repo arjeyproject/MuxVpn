@@ -43,7 +43,7 @@ data class VpnTunnelSnapshot(
 )
 
 /**
- * Production Android Foreground VpnService for MuxVPN PROMAX.
+ * Production Android Foreground VpnService for MuxVPN.
  * Orchestrates:
  *  1) Native Xray-core subprocess (libxray.so) on 127.0.0.1:10808
  *  2) Android TUN interface with loop-prevention (addDisallowedApplication)
@@ -146,7 +146,7 @@ class MuxVpnService : VpnService() {
 
             // 3. Build Android TUN interface (exclude self package to prevent routing loop)
             val builder = Builder()
-                .setSession("MuxVPN PROMAX · $serverName")
+                .setSession("MuxVPN · $serverName")
                 .setMtu(mtu)
                 .addAddress("10.10.0.2", 32)
                 .addRoute("0.0.0.0", 0)
@@ -321,7 +321,7 @@ class MuxVpnService : VpnService() {
             Notification.Builder(this)
         }
         return builder
-            .setContentTitle("MuxVPN PROMAX")
+            .setContentTitle("MuxVPN")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentIntent(openIntent)

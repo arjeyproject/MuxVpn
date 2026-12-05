@@ -1,6 +1,6 @@
 {
-  "name": "muxvpn-promax",
-  "version": "2.0.0",
+  "name": "muxvpn",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "scripts": {

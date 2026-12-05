@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MuxVPN PROMAX</string>
+    <string name="app_name">MuxVPN</string>
     <string name="welcome_headline">Welcome to MuxVPN</string>
     <string name="welcome_subheadline">Your Privacy. Your Connection. Your Freedom.</string>
 </resources>

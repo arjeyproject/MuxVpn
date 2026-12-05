@@ -1,10 +1,10 @@
-# Contributing to MuxVPN PROMAX
+# Contributing to MuxVPN
 
 We welcome pull requests, security audits, protocol improvements, and localization updates.
 
 ## Licensing Requirement
 
-MuxVPN PROMAX is licensed under **GNU AGPL-3.0-or-later**. All contributions must be compatible with AGPL-3.0 and must preserve upstream attribution to `QW-AI-Code/Aether` in `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+MuxVPN is licensed under **GNU AGPL-3.0-or-later**. All contributions must be compatible with AGPL-3.0 and must preserve upstream attribution to `QW-AI-Code/Aether` in `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Checklist
 

@@ -1,4 +1,4 @@
-# MuxVPN PROMAX R8 / ProGuard rules
+# MuxVPN R8 / ProGuard rules
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keep class com.cybermux.muxvpn.vpn.** { *; }
 -keep class hev.htproxy.** { *; }

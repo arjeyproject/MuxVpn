@@ -109,7 +109,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <Shield className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="font-display text-lg font-bold tracking-tight text-white">
-            MuxVPN PROMAX
+            MuxVPN
           </span>
         </div>
 

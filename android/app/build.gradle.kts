@@ -13,8 +13,8 @@ android {
         applicationId = "com.cybermux.muxvpn"
         minSdk = 29
         targetSdk = 35
-        versionCode = 20100
-        versionName = "2.1.0-PROMAX"
+        versionCode = 20101
+        versionName = "2.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -38,8 +38,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // R8 shrinking disabled: it stripped Compose classes/resources and crashed the
+            // release APK at startup (installed app would not open). Keep release == debug code.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

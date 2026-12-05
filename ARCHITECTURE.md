@@ -1,4 +1,4 @@
-# MuxVPN PROMAX Architecture
+# MuxVPN Architecture
 
 ## 1. Upstream Audit Summary (`QW-AI-Code/Aether`)
 

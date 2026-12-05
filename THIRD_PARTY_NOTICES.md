@@ -1,6 +1,6 @@
 # Third-Party Notices & Open-Source Attribution
 
-MuxVPN PROMAX is distributed under the **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)** and is derived from **QW-AI-Code/Aether** (Copyright © 2026 Aether Mobile contributors).
+MuxVPN is distributed under the **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)** and is derived from **QW-AI-Code/Aether** (Copyright © 2026 Aether Mobile contributors).
 
 Do not remove upstream copyright or license files when redistributing binaries or modified source. AGPL-3.0 source-offer obligations apply to all distributed builds and network deployments.
 

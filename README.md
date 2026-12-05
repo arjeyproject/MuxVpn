@@ -1,4 +1,4 @@
-# MuxVPN PROMAX
+# MuxVPN
 
 **Complete Android VPN, Proxy Chain & Network Intelligence Platform by CyberMux**
 

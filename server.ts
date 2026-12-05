@@ -124,7 +124,7 @@ async function startServer() {
 
   // Health check
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'MuxVPN PROMAX Network Intelligence Engine', timestamp: new Date().toISOString() });
+    res.json({ ok: true, service: 'MuxVPN Network Intelligence Engine', timestamp: new Date().toISOString() });
   });
 
   // 1. Real DNS Toolkit endpoint (A, AAAA, CNAME, MX, TXT, NS, PTR, DoH)
@@ -457,11 +457,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`MuxVPN PROMAX server listening on http://localhost:${PORT}`);
+    console.log(`MuxVPN server listening on http://localhost:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start MuxVPN PROMAX server:', err);
+  console.error('Failed to start MuxVPN server:', err);
   process.exit(1);
 });

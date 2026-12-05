@@ -367,7 +367,7 @@ export function App() {
               <Shield className="h-5 w-5" />
             </div>
             <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-              MuxVPN PROMAX
+              MuxVPN
             </span>
           </div>
 

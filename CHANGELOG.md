@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.1] - 2026-12-05
+
+### Fixed
+- **Launcher icon added**: adaptive typographic "M" icon (`android:icon` / `android:roundIcon` were missing entirely, so the app did not appear properly in the launcher menu).
+- **Release APK crashed on launch**: R8 minification & resource shrinking disabled — release and debug now build identical, working code.
+- minSdk raised to 29 (required by the bundled hev-socks5-tunnel AAR); removed deprecated `extractNativeLibs` from the manifest.
+
+### Changed
+- Branding simplified to **MuxVPN** ("PROMAX" removed across app, docs, workflow and release titles).
+- versionCode 20101 / versionName 2.1.1.
+
 ## [2.0.0] - 2026-12-05
 
 ### Added

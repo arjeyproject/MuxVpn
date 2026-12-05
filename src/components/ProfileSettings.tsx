@@ -471,7 +471,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
 
           <section className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#11141C] p-6 space-y-4">
             <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-              Release Notes · v2.1.1
+              Release Notes · v2.2.0
             </h3>
             <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               <li>• CyberMux cinematic onboarding with decorative 3D shield, particle canvas, and optional audio cues.</li>

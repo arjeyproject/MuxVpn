@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.2.0] - 2026-12-05
+
+### Fixed
+- **App never appeared in the launcher menu** (root cause of "app won't open / no icon after install"): the launcher activity's intent-filter used the invalid category `android.intent.category.CATEGORY_LAUNCHER` instead of `android.intent.category.LAUNCHER`, so no launcher could ever list the app. Fixed — the app and its typographic logo now appear on the home menu.
+- Runtime `POST_NOTIFICATIONS` permission is now requested on Android 13+, so the tunnel status notification is reliably visible.
+
+### Verified
+- Reflection bridge against the real hev-socks5-tunnel 2.20.0 AAR: class `hev.htproxy.TProxyService`, `TProxyStartService(String, int): boolean` — signatures match the app's native tunnel bridge.
+
 ## [2.1.1] - 2026-12-05
 
 ### Fixed

@@ -8,7 +8,7 @@ An audit of `QW-AI-Code/Aether` confirmed:
 - **Protocols shipped in this repository** (honest matrix — no unbundled engines are claimed):
   - VLESS (TLS/REALITY), VMess, Trojan, Shadowsocks, SOCKS5 — `Xray-core v26.11.9` (`libxray.so`, MPL-2.0)
   - WireGuard & Cloudflare WARP — Xray WireGuard outbound; free WARP accounts registered on-device (`WarpEngine`, official client API + in-app RFC 7748 X25519)
-  - Tor — real tor binary bundled via the `info.guardianproject:tor-android:0.4.9.18.1` AAR (BSD-3-Clause); `TorCore` execs `libtor.so` from `nativeLibraryDir` (same pattern as libxray.so, `useLegacyPackaging = true`), SOCKS5 127.0.0.1:9050 + control port 9051 (SIGNAL NEWNYM = fresh exit circuit), bootstrap progress parsed from stdout
+  - Tor — real tor binary bundled via the `info.guardianproject:tor-android:0.4.8.19` AAR (BSD-3-Clause); `TorCore` execs `libtor.so` from `nativeLibraryDir` (same pattern as libxray.so, `useLegacyPackaging = true`), SOCKS5 127.0.0.1:9050 + control port 9051 (SIGNAL NEWNYM = fresh exit circuit), bootstrap progress parsed from stdout
   - Psiphon — via the free Psiphon app in proxy mode (SOCKS5 127.0.0.1:1080)
 - **Build Reliability Fix Reused**: Gradle `settings.gradle.kts` includes Google's GCS Maven Central mirror (`https://maven-central.storage-download.googleapis.com/maven2/`) as a fallback after `mavenCentral()` to eliminate Sonatype 403 runner flakes.
 

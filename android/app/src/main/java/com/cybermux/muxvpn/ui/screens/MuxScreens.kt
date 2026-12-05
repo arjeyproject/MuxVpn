@@ -248,7 +248,7 @@ fun HomeDashboardScreen(
                 // Built-in Tor core bootstrap progress
                 when (val ts = torState) {
                     is TorCore.TorCoreState.Bootstrapping -> {
-                        Column(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 tr(isFa, "Connecting to the Tor network… ${ts.progress}%", "در حال اتصال به شبکه‌ی تور… ${ts.progress}٪"),
                                 fontSize = 11.sp,

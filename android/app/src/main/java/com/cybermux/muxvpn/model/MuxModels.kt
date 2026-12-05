@@ -14,7 +14,8 @@ enum class VpnProtocol(val displayName: String, val engineName: String) {
     TROJAN("Trojan", "Xray-core Trojan"),
     SHADOWSOCKS("Shadowsocks", "Xray-core AEAD"),
     SOCKS5("SOCKS5", "hev-socks5-tunnel"),
-    TOR("Tor (Orbot)", "Tor Proxy Chain")
+    TOR("Tor (Orbot)", "Tor Proxy Chain"),
+    PSIPHON("Psiphon", "Local SOCKS Chain (Psiphon app)")
 }
 
 enum class TorChainMode(val title: String, val summary: String) {
@@ -597,11 +598,22 @@ object MuxConfigParser {
                 )
             }
 
-            VpnProtocol.SOCKS5, VpnProtocol.TOR -> {
+            VpnProtocol.SOCKS5, VpnProtocol.TOR, VpnProtocol.PSIPHON -> {
                 outbound.put("protocol", "socks")
+                // Local app chains: Tor via Orbot (127.0.0.1:9050) and Psiphon via the
+                // free Psiphon client's local SOCKS listener (127.0.0.1:1080).
+                val localHost = when (profile.protocol) {
+                    VpnProtocol.TOR, VpnProtocol.PSIPHON -> "127.0.0.1"
+                    else -> profile.host
+                }
+                val localPort = when (profile.protocol) {
+                    VpnProtocol.TOR -> 9050
+                    VpnProtocol.PSIPHON -> 1080
+                    else -> profile.port
+                }
                 val srv = JSONObject()
-                    .put("address", if (profile.protocol == VpnProtocol.TOR) "127.0.0.1" else profile.host)
-                    .put("port", if (profile.protocol == VpnProtocol.TOR) 9050 else profile.port)
+                    .put("address", localHost)
+                    .put("port", localPort)
                 if (profile.username.isNotBlank()) {
                     srv.put(
                         "users",

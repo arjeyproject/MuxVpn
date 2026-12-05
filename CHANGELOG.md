@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1] - 2026-12-05
+
+### Added
+- **Aether Core panel on the Home screen**: all four free routes in one place — WARP (one-tap auto account), WireGuard (own config/subscription), **Tor proxy chain** (Orbot, modes A/B with inline topology picker), **Psiphon** (free Psiphon app in proxy mode, local SOCKS 1080) — each with a bilingual step-by-step install guide dialog and direct Play Store links.
+- **Psiphon protocol support** (honest implementation): chains through the free Psiphon app's local SOCKS listener on 127.0.0.1:1080, exactly like Tor via Orbot on 9050. One-tap profile creation + connect from the Home panel; egress country rotates automatically.
+- New unit tests: Tor (9050) and Psiphon (1080) Xray outbound targets.
+
 ## [3.0.0] - 2026-12-05
 
 ### Added

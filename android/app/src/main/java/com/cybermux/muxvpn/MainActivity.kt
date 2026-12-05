@@ -123,6 +123,38 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // Aether Core panel: WARP chip reuses an existing account when present.
+            val connectWarp: () -> Unit = {
+                val warp = servers.firstOrNull { it.protocol == VpnProtocol.WARP && isProfileUsable(it) }
+                if (warp != null) {
+                    activeServerId = warp.id
+                    requestAndStartVpn(warp, customDns, mtu, null, routeIpv6)
+                } else {
+                    createFreeWarp(true)
+                }
+            }
+
+            // Aether Core panel: one-tap Tor (Orbot 9050) / Psiphon (1080) local chains.
+            val connectLocalChain: (VpnProtocol, String) -> Unit = { proto, name ->
+                val existing = servers.firstOrNull { it.protocol == proto }
+                val profile = existing ?: ServerProfile(
+                    id = "${proto.name.lowercase()}-local",
+                    name = name,
+                    protocol = proto,
+                    host = "127.0.0.1",
+                    port = if (proto == VpnProtocol.TOR) 9050 else 1080,
+                    transport = "SOCKS5",
+                    security = "none",
+                    country = if (proto == VpnProtocol.TOR) "Tor Network" else "Psiphon Network"
+                )
+                if (existing == null) servers = listOf(profile) + servers
+                activeServerId = profile.id
+                val chain = if (proto == VpnProtocol.TOR &&
+                    torMode == TorChainMode.MODE_B_TOR_STATIC_EGRESS
+                ) staticProxy else null
+                requestAndStartVpn(profile, customDns, mtu, chain, routeIpv6)
+            }
+
             MuxVpnTheme(darkTheme = darkTheme, isPersianRtl = isPersian) {
                 if (showWelcome) {
                     CyberMuxWelcomeScreen(
@@ -174,6 +206,8 @@ class MainActivity : ComponentActivity() {
                                     tunnelIp = tunnelIp,
                                     warpCreating = warpCreating,
                                     warpStatus = warpStatus,
+                                    torMode = torMode,
+                                    staticProxySet = staticProxy != null,
                                     onToggleConnect = {
                                         if (vpnSnapshot.state == MuxConnectionState.CONNECTED ||
                                             vpnSnapshot.state == MuxConnectionState.CONNECTING
@@ -201,7 +235,10 @@ class MainActivity : ComponentActivity() {
                                             createFreeWarp(true)
                                         }
                                     },
-                                    onCreateFreeWarp = { createFreeWarp(true) },
+                                    onConnectWarp = connectWarp,
+                                    onConnectTor = { connectLocalChain(VpnProtocol.TOR, "Tor Chain (Orbot · 9050)") },
+                                    onConnectPsiphon = { connectLocalChain(VpnProtocol.PSIPHON, "Psiphon Chain (SOCKS · 1080)") },
+                                    onSelectTorMode = { torMode = it },
                                     onNavigateTab = { selectedTab = it }
                                 )
 
@@ -341,6 +378,7 @@ class MainActivity : ComponentActivity() {
         VpnProtocol.VMESS, VpnProtocol.TROJAN, VpnProtocol.SHADOWSOCKS -> p.uuidOrPassword.isNotBlank() && p.host.isNotBlank()
         VpnProtocol.SOCKS5 -> p.host.isNotBlank()
         VpnProtocol.TOR -> true // requires Orbot running on 127.0.0.1:9050
+        VpnProtocol.PSIPHON -> true // requires Psiphon app in proxy mode on 127.0.0.1:1080
     }
 
     private fun requestAndStartVpn(

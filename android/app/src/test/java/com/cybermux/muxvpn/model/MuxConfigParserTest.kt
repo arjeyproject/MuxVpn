@@ -76,6 +76,39 @@ class MuxConfigParserTest {
     }
 
     @Test
+    fun `xray config for tor and psiphon chain to the right local socks ports`() {
+        val torProfile = ServerProfile(
+            id = "tor-test",
+            name = "Tor",
+            protocol = VpnProtocol.TOR,
+            host = "127.0.0.1",
+            port = 9050,
+            transport = "SOCKS5",
+            security = "none"
+        )
+        val torCfg = JSONObject(MuxConfigParser.generateXrayConfigJson(torProfile))
+        val torServer = torCfg.getJSONArray("outbounds").getJSONObject(0)
+            .getJSONObject("settings").getJSONArray("servers").getJSONObject(0)
+        assertEquals("127.0.0.1", torServer.getString("address"))
+        assertEquals(9050, torServer.getInt("port"))
+
+        val psiphonProfile = ServerProfile(
+            id = "psiphon-test",
+            name = "Psiphon",
+            protocol = VpnProtocol.PSIPHON,
+            host = "127.0.0.1",
+            port = 1080,
+            transport = "SOCKS5",
+            security = "none"
+        )
+        val psCfg = JSONObject(MuxConfigParser.generateXrayConfigJson(psiphonProfile))
+        val psServer = psCfg.getJSONArray("outbounds").getJSONObject(0)
+            .getJSONObject("settings").getJSONArray("servers").getJSONObject(0)
+        assertEquals("127.0.0.1", psServer.getString("address"))
+        assertEquals(1080, psServer.getInt("port"))
+    }
+
+    @Test
     fun `parseMany imports multi-line subscription and skips invalid`() {
         val body = listOf(
             "vless://11111111-2222-3333-4444-555555555556@a.io:443#one",

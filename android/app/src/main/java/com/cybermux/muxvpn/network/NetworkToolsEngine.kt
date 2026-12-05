@@ -272,7 +272,7 @@ object NetworkToolsEngine {
             req[3] = 0x03
             req[4] = hostBytes.size.toByte()
             hostBytes.copyInto(req, 5)
-            req[5 + hostBytes.size] = 0x01; req[6 + hostBytes.size] = 0xBB // port 443
+            req[5 + hostBytes.size] = 0x01; req[6 + hostBytes.size] = 0xBB.toByte() // port 443
             out.write(req); out.flush()
 
             val replyHead = ByteArray(4)

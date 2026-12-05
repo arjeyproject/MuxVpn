@@ -91,7 +91,8 @@ object Curve25519 {
         val bytes = ByteArray(KEY_BYTES)
         var v = value
         for (i in 0 until KEY_BYTES) {
-            bytes[i] = v.and(BigInteger.valueOf(0xFF)).byteValueExact()
+            // byteValueExact() throws for 128..255; low byte is a plain wrap.
+            bytes[i] = v.and(BigInteger.valueOf(0xFF)).toInt().toByte()
             v = v.shiftRight(8)
         }
         return bytes

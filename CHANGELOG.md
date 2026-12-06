@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.1] - 2026-12-06
+
+### Changed
+- **Display name is now "Max VPN"** (as requested): Home Aether Core hero panel, launcher/app label, welcome screen (headline + enter button + top bar), VPN notification (title, channel, session) and the scanner clipboard export all show "Max VPN". The About dialog reads "About Max VPN · v3.1.1".
+- Internal identifiers unchanged (`com.cybermux.muxvpn`, repo, keystore, notification channel id) so updates install cleanly over v3.1.0 with no data loss. Release title on GitHub is now "Max VPN vX.Y.Z".
+
 ## [3.1.0] - 2026-12-05
 
 ### Added

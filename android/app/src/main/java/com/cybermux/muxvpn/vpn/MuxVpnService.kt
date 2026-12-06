@@ -150,7 +150,7 @@ class MuxVpnService : VpnService() {
             // IPv6 is routed into the tunnel too (anti-leak): without it, IPv6-capable
             // networks would send traffic outside the VPN (a real IP leak).
             val builder = Builder()
-                .setSession("MuxVPN · $serverName")
+                .setSession("Max VPN · $serverName")
                 .setMtu(mtu)
                 .addAddress("10.10.0.2", 32)
                 .addRoute("0.0.0.0", 0)
@@ -213,7 +213,7 @@ class MuxVpnService : VpnService() {
                 killSwitchArmed = true,
                 error = t.message ?: "Tunnel negotiation failed."
             )
-            updateNotification("MuxVPN Error: ${t.message?.take(60) ?: "Failed"}")
+            updateNotification("Max VPN Error: ${t.message?.take(60) ?: "Failed"}")
         }
     }
 
@@ -320,7 +320,7 @@ class MuxVpnService : VpnService() {
     private fun buildNotification(text: String): Notification {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(CHANNEL_ID, "MuxVPN Tunnel Status", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(CHANNEL_ID, "Max VPN Tunnel Status", NotificationManager.IMPORTANCE_LOW)
             nm.createNotificationChannel(ch)
         }
         val openIntent = PendingIntent.getActivity(
@@ -342,7 +342,7 @@ class MuxVpnService : VpnService() {
             Notification.Builder(this)
         }
         return builder
-            .setContentTitle("MuxVPN")
+            .setContentTitle("Max VPN")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentIntent(openIntent)

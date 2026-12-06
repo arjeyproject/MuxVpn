@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MuxVPN</string>
-    <string name="welcome_headline">به MuxVPN خوش آمدید</string>
+    <string name="app_name">Max VPN</string>
+    <string name="welcome_headline">به Max VPN خوش آمدید</string>
     <string name="welcome_subheadline">حریم خصوصی شما. اتصال شما. آزادی شما.</string>
 </resources>

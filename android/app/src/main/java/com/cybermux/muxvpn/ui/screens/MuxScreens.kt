@@ -108,7 +108,7 @@ fun HomeDashboardScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "MuxVpn · Aether Core",
+                            "Max VPN · Aether Core",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -838,7 +838,7 @@ fun ScannerScreen(
                         onClick = {
                             val txt = results.joinToString("\n") { "${it.ip}:${it.port} # score=${it.score} ${it.latencyMs}ms ${it.status}" }
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("MuxVPN Endpoints", txt))
+                            cm.setPrimaryClip(ClipData.newPlainText("Max VPN Endpoints", txt))
                         }
                     ) {
                         Text(tr(isFa, "Copy", "کپی"), fontSize = 12.sp)
@@ -1236,7 +1236,7 @@ fun ProfileScreen(
         // About CyberMux & AGPL-3.0 Attribution
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("About MuxVPN · v3.1.0", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("About Max VPN · v3.1.1", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text("Brand: CyberMux · License: GNU AGPL-3.0-or-later", fontSize = 12.sp, color = MuxColors.SignalOrange)
                 Text(
                     "Derived from QW-AI-Code/Aether (Copyright © 2026 Aether Mobile contributors). Includes Xray-core (MPL-2.0) and hev-socks5-tunnel (Apache-2.0/MIT).",

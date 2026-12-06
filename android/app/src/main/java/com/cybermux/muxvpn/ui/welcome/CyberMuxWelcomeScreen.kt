@@ -80,7 +80,7 @@ fun CyberMuxWelcomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "MuxVPN",
+                    text = "Max VPN",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
@@ -167,7 +167,7 @@ fun CyberMuxWelcomeScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = tr(isPersian, "Welcome to MuxVPN", "به MuxVPN خوش آمدید"),
+                text = tr(isPersian, "Welcome to Max VPN", "به Max VPN خوش آمدید"),
                 color = Color.White,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -261,7 +261,7 @@ fun CyberMuxWelcomeScreen(
                             .height(50.dp)
                     ) {
                         Text(
-                            text = tr(isPersian, "Enter MuxVPN", "ورود به MuxVPN"),
+                            text = tr(isPersian, "Enter Max VPN", "ورود به Max VPN"),
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
